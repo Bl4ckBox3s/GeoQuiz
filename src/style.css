@@ -1,0 +1,697 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/* ==============================
+   1. VARIABLES ET THÈMES
+============================== */
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+
+  --page-bg: #f3f3ef;
+  --surface: #ffffff;
+  --surface-soft: #f5f6f1;
+  --map-bg: #e8eee8;
+  --border: #dfe6dc;
+  --border-soft: #e8e8e2;
+
+  --text: #29352f;
+  --text-secondary: #64746b;
+  --muted: #879087;
+
+  --accent: #315e4b;
+  --accent-hover: #719987;
+  --accent-soft: #e8eee8;
+
+  --popup-bg: rgba(255,255,255,0.96);
+  --popup-text: #315e4b;
+  --popup-label-bg: rgba(243,246,241,0.8);
+
+  --shadow: 0 8px 24px rgba(41,53,47,0.12);
+
+  --map-department-fill: #c4d9ce;
+  --map-department-stroke: #ffffff;
+  --map-hover-fill: #719987;
+  --map-hover-stroke: #315e4b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page-bg: #101512;
+  --surface: #171e1a;
+  --surface-soft: #1d2721;
+  --map-bg: #141c17;
+  --border: #303e34;
+  --border-soft: #29352e;
+
+  --text: #e5e9e5;
+  --text-secondary: #b7c3b9;
+  --muted: #89978d;
+
+  --accent: #456b50;
+  --accent-hover: #71977a;
+  --accent-soft: #26372c;
+
+  --popup-bg: rgba(48, 65, 54, 0.65);
+  --popup-text: #b5d4bd;
+  --popup-label-bg: #26372c;
+
+  --shadow: 0 10px 30px rgba(0,0,0,0.45);
+
+  --map-department-fill: #456b50;
+  --map-department-stroke: #17231b;
+  --map-hover-fill: #71977a;
+  --map-hover-stroke: #c4dfca;
+}
+
+/* ==============================
+   2. BASE
+============================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 360px;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--page-bg);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ==============================
+   3. HEADER COMPACT
+============================== */
+
+.topbar {
+  height: 56px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  transition: background-color 0.25s ease;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.brand-icon {
+  font-size: 19px;
+}
+
+.header-center {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  background: #68a47b;
+  border-radius: 50%;
+}
+
+.theme-toggle {
+  width: 30px;
+  height: 30px;
+  margin-left: 5px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text);
+
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+/* ==============================
+   4. STRUCTURE PRINCIPALE
+============================== */
+
+.layout {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+
+  height: calc(100vh - 56px);
+  min-height: 0;
+}
+
+.map-section {
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 24px 8px;
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+}
+
+/* Ancien titre, conservé si besoin */
+.map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.eyebrow,
+.info-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 5px 0;
+  font-family: 'Manrope', sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.map-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.map-counter {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.map-counter strong {
+  font-family: 'Manrope', sans-serif;
+  font-size: 27px;
+}
+
+.map-counter span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ==============================
+   5. ONGLETS
+============================== */
+
+.map-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+
+.map-tab {
+  flex-shrink: 0;
+  padding: 9px 11px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.map-tab:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.map-tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+/* ==============================
+   6. CADRE ET CARTE
+============================== */
+
+.map-container {
+  position: relative;
+  flex: 1;
+
+  min-width: 0;
+  min-height: 0;
+
+  background: var(--map-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  display: grid;
+  place-items: center;
+
+  overflow: visible;
+  transition: background-color 0.25s ease;
+}
+
+#france-map {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  display: grid;
+  place-items: center;
+}
+
+#france-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.map-placeholder {
+  padding: 20px;
+  text-align: center;
+}
+
+.placeholder-icon {
+  margin-bottom: 15px;
+  font-size: 52px;
+}
+
+.map-placeholder h2 {
+  margin: 0 0 8px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 19px;
+}
+
+.map-placeholder p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ==============================
+   7. PIED DE CARTE
+============================== */
+
+.map-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-shrink: 0;
+
+  padding-top: 7px;
+  padding-bottom: 2px;
+
+  color: var(--muted);
+  font-size: 10px;
+}
+
+/* ==============================
+   8. TERRITOIRES D'OUTRE-MER
+============================== */
+
+#france-map.territory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  grid-auto-rows: 140px;
+  gap: 8px;
+  padding: 10px;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.territory-card {
+  min-width: 0;
+  height: 140px;
+  padding: 7px;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.territory-card h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.territory-map {
+  width: 100%;
+  height: 105px;
+}
+
+.territory-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ==============================
+   9. FENÊTRE ÎLE-DE-FRANCE
+============================== */
+
+.idf-popup {
+  position: absolute;
+  transform: translate(-50%,-100%);
+  z-index: 20;
+
+  width: min(310px,calc(100% - 16px));
+  padding: 12px;
+
+  background: var(--popup-bg);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.idf-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+}
+
+.idf-popup-header div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.idf-popup-header strong {
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  color: var(--popup-text);
+}
+
+.idf-popup-header span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.idf-popup-count {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--popup-text) !important;
+  font-weight: 700;
+}
+
+.idf-department-label {
+  min-height: 28px;
+  padding: 6px 9px;
+  margin-bottom: 5px;
+
+  border-radius: 6px;
+  background: var(--popup-label-bg);
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.idf-popup-map {
+  width: 100%;
+  height: 195px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==============================
+   10. BARRE LATÉRALE
+============================== */
+
+.sidebar {
+  min-height: 0;
+  padding: 20px 21px;
+
+  background: var(--surface);
+  border-right: 1px solid var(--border-soft);
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  overflow-y: auto;
+}
+
+.sidebar-title {
+  display: flex;
+  justify-content: space-between;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.menu-icon {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.info-card {
+  padding: 17px;
+
+  background: var(--surface-soft);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+}
+
+.info-card h2 {
+  margin: 12px 0 8px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 21px;
+}
+
+.info-card p,
+.sidebar-group p {
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sidebar-group h3 {
+  margin-bottom: 14px;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+.sidebar-group label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.sidebar-group input {
+  accent-color: var(--accent);
+}
+
+.color-preview {
+  display: flex;
+  gap: 5px;
+}
+
+.color-preview span {
+  flex: 1;
+  height: 22px;
+  border-radius: 4px;
+}
+
+.color-preview span:nth-child(1) { background: #c9d8b8; }
+.color-preview span:nth-child(2) { background: #e8d5ae; }
+.color-preview span:nth-child(3) { background: #b7cbd0; }
+.color-preview span:nth-child(4) { background: #d7bdba; }
+.color-preview span:nth-child(5) { background: #c9c4dc; }
+.color-preview span:nth-child(6) { background: #e1d6b7; }
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 17px;
+
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted);
+
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* ==============================
+   11. COULEURS DE LA CARTE
+============================== */
+
+.departments path {
+  fill: var(--map-department-fill);
+  stroke: var(--map-department-stroke);
+}
+
+.departments path:hover {
+  fill: var(--map-hover-fill);
+  stroke: var(--map-hover-stroke);
+}
+
+.island-markers circle {
+  fill: var(--accent);
+}
+
+/* ==============================
+   12. TRANSITIONS
+============================== */
+
+.topbar,
+.sidebar,
+.map-container,
+.map-tab,
+.territory-card,
+.info-card,
+.idf-popup,
+.theme-toggle {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+/* ==============================
+   13. PETITS ÉCRANS
+============================== */
+
+@media (max-width: 800px) {
+  body {
+    overflow: auto;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 56px);
+  }
+
+  .header-center {
+    display: none;
+  }
+
+  .map-section {
+    order: 1;
+    min-height: 650px;
+    padding: 12px 16px;
+  }
+
+  .sidebar {
+    order: 2;
+    border-right: none;
+    border-top: 1px solid var(--border-soft);
+    overflow: visible;
+  }
+}
+
+@media (max-width: 700px) {
+  #france-map.territory-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-auto-rows: 125px;
+  }
+
+  .territory-card {
+    height: 125px;
+  }
+
+  .territory-map {
+    height: 90px;
+  }
+
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .map-footer {
+    font-size: 9px;
+  }
+}
+
+@media (max-height: 750px) and (min-width: 801px) {
+  .map-section {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+
+  .sidebar {
+    padding-top: 13px;
+    padding-bottom: 13px;
+    gap: 13px;
+  }
+
+  .map-tabs {
+    margin-bottom: 7px;
+  }
+}
