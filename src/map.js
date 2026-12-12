@@ -21,13 +21,14 @@ export function createMap(container, geojson, options = {}) {
     onFeatureHover = null,
     onFeatureClick = null,
     isFeatureFound = () => false,
-    paddingX = 45,
-    paddingY = 35,
+    paddingX = 10,
+    paddingY = 10,
     worldGeoJSON = null,
     revealedGeoJSON = null,
     initialFocusGeoJSON = null
   } = options
 
+  // Dimensions fixes du repère SVG
   const width = 900
   const height = 600
 
@@ -53,12 +54,13 @@ export function createMap(container, geojson, options = {}) {
   // CRÉATION DU SVG
   // ==============================
 
-  const svg = d3
-    .select(container)
+  const svg = d3.select(container)
     .append('svg')
     .attr('viewBox', `0 0 ${width} ${height}`)
+    .attr('preserveAspectRatio', 'xMidYMid meet')
     .attr('width', '100%')
     .attr('height', '100%')
+    .style('display', 'block')
 
   // ==============================
   // PROJECTION GÉOGRAPHIQUE
@@ -85,9 +87,10 @@ export function createMap(container, geojson, options = {}) {
   const path = d3.geoPath().projection(projection)
 
   // ==============================
-  // GROUPE COMMUN DES CARTES
+  // GROUPE UNIQUE DE LA CARTE
   // ==============================
 
+  // Tous les éléments géographiques suivent la même transformation.
   const mapLayer = svg
     .append('g')
     .attr('class', 'map-zoom-layer')
@@ -97,7 +100,7 @@ export function createMap(container, geojson, options = {}) {
   let revealedMarkersLayer = null
 
   // ==============================
-  // COUCHE MONDIALE
+  // CARTE MONDIALE
   // ==============================
 
   if (worldGeoJSON) {
@@ -159,6 +162,7 @@ export function createMap(container, geojson, options = {}) {
       ? revealedGeoJSON.features
       : geojson.features
 
+    // Zones révélées dans le masque du brouillard.
     fogRevealLayer = fogMask
       .append('g')
       .attr('class', 'fog-revealed-areas')
@@ -244,7 +248,7 @@ export function createMap(container, geojson, options = {}) {
         !currentCodes.has(String(feature.properties.code))
     )
 
-    revealedTerritoriesLayer = svg
+    revealedTerritoriesLayer = mapLayer
       .append('g')
       .attr('class', 'revealed-territories')
       .attr('pointer-events', 'none')
@@ -256,7 +260,7 @@ export function createMap(container, geojson, options = {}) {
       .attr('d', path)
       .attr('fill', 'var(--map-department-fill)')
       .attr('stroke', 'var(--map-department-stroke)')
-      .attr('stroke-width', getStrokeWidth(0.6))
+      .attr('stroke-width', 0.6)
 
     // ==============================
     // MARQUEURS DES TERRITOIRES ULTRAMARINS
@@ -340,7 +344,7 @@ export function createMap(container, geojson, options = {}) {
       ])
     )
 
-    revealedMarkersLayer = svg
+    revealedMarkersLayer = mapLayer
       .append('g')
       .attr('class', 'revealed-territory-markers')
       .attr('pointer-events', 'all')
@@ -455,7 +459,7 @@ export function createMap(container, geojson, options = {}) {
   }
 
   // ==============================
-  // COUCHE DES TERRITOIRES INTERACTIFS
+  // TERRITOIRES INTERACTIFS
   // ==============================
 
   const paths = mapLayer
@@ -469,7 +473,7 @@ export function createMap(container, geojson, options = {}) {
       featureFill ? featureFill(feature) : baseFill
     )
     .attr('stroke', baseStroke)
-    .attr('stroke-width', getStrokeWidth(0.6))
+    .attr('stroke-width', 0.6)
 
   // ==============================
   // CLIC SUR UN TERRITOIRE
@@ -500,7 +504,6 @@ export function createMap(container, geojson, options = {}) {
     function highlight(featureElement, feature) {
       resetHighlights()
 
-      // Un territoire validé conserve sa couleur verte.
       if (isFeatureFound(feature.properties.code)) return
 
       d3.select(featureElement)
@@ -510,7 +513,6 @@ export function createMap(container, geojson, options = {}) {
         .attr('stroke-width', getStrokeWidth(0.8))
     }
 
-    // Survol d'un département
     paths
       .on('pointerenter', function (event, feature) {
         highlight(this, feature)
@@ -530,9 +532,6 @@ export function createMap(container, geojson, options = {}) {
         }
       })
 
-    // Nettoyage global du survol :
-    // si la souris n'est plus sur un département,
-    // on rétablit immédiatement les couleurs normales.
     svg
       .on('pointermove.hover-cleanup', function (event) {
         const target = event.target
@@ -559,12 +558,16 @@ export function createMap(container, geojson, options = {}) {
   }
 
   // ==============================
-  // ZOOM ET DÉZOOM
+  // ZOOM ET DÉPLACEMENT
   // ==============================
 
   if (zoomable) {
     let initialScale = 1
     let initialTransform = d3.zoomIdentity
+
+    // ==============================
+    // CADRAGE INITIAL
+    // ==============================
 
     if (worldGeoJSON) {
       const focusGeoJSON = initialFocusGeoJSON || geojson
@@ -576,13 +579,14 @@ export function createMap(container, geojson, options = {}) {
       const centerX = (bounds[0][0] + bounds[1][0]) / 2
       const centerY = (bounds[0][1] + bounds[1][1]) / 2
 
-      const availableWidth = width - paddingX * 2
-      const availableHeight = height - paddingY * 2
+      // Marges de sécurité pour la métropole.
+      const availableWidth = width * 0.88
+      const availableHeight = height * 0.78
 
       initialScale = Math.min(
         availableWidth / focusWidth,
         availableHeight / focusHeight
-      ) * 0.9
+      )
 
       initialTransform = d3.zoomIdentity
         .translate(
@@ -592,12 +596,20 @@ export function createMap(container, geojson, options = {}) {
         .scale(initialScale)
     }
 
+    // ==============================
+    // LIMITES DU MONDE
+    // ==============================
+
     const worldBounds = worldGeoJSON
       ? path.bounds(worldGeoJSON)
       : null
 
     const horizontalMargin = 25
     const verticalMargin = 25
+
+    // ==============================
+    // COMPORTEMENT DU ZOOM
+    // ==============================
 
     const zoom = d3.zoom()
       .scaleExtent([
@@ -622,11 +634,11 @@ export function createMap(container, geojson, options = {}) {
         return true
       })
 
+      // Contraintes de déplacement du monde.
       .constrain(transform => {
         if (!worldBounds) return transform
 
         const k = transform.k
-
         let x = transform.x
         let y = transform.y
 
@@ -646,8 +658,8 @@ export function createMap(container, geojson, options = {}) {
           )
         } else {
           x =
-            (width - worldWidth) / 2 -
-            worldBounds[0][0] * k
+            width / 2 -
+            k * (worldBounds[0][0] + worldBounds[1][0]) / 2
         }
 
         if (worldHeight >= height - verticalMargin * 2) {
@@ -660,8 +672,8 @@ export function createMap(container, geojson, options = {}) {
           )
         } else {
           y =
-            (height - worldHeight) / 2 -
-            worldBounds[0][1] * k
+            height / 2 -
+            k * (worldBounds[0][1] + worldBounds[1][1]) / 2
         }
 
         return d3.zoomIdentity
@@ -672,23 +684,28 @@ export function createMap(container, geojson, options = {}) {
       .on('zoom', event => {
         currentZoomScale = event.transform.k
 
+        // Une seule transformation pour toutes les couches géographiques.
         mapLayer.attr('transform', event.transform)
 
+        // La zone révélée du brouillard suit la même transformation.
         if (fogRevealLayer) {
           fogRevealLayer.attr('transform', event.transform)
         }
 
+        // Épaisseur constante des contours.
+        paths.attr(
+          'stroke-width',
+          getStrokeWidth(0.6)
+        )
+
         if (revealedTerritoriesLayer) {
           revealedTerritoriesLayer
-            .attr('transform', event.transform)
             .selectAll('path')
             .attr('stroke-width', getStrokeWidth(0.6))
         }
 
+        // Taille constante des marqueurs à l'écran.
         if (revealedMarkersLayer) {
-          revealedMarkersLayer
-            .attr('transform', event.transform)
-
           const markerRadius = 4.5 / currentZoomScale
 
           revealedMarkersLayer
@@ -707,11 +724,7 @@ export function createMap(container, geojson, options = {}) {
             .attr('stroke-width', 3 / currentZoomScale)
         }
 
-        paths.attr(
-          'stroke-width',
-          getStrokeWidth(0.6)
-        )
-
+        // Visibilité progressive des contours départementaux.
         if (worldGeoJSON) {
           const minScale = initialScale * 0.077
 
@@ -738,9 +751,15 @@ export function createMap(container, geojson, options = {}) {
         }
       })
 
+    // ==============================
+    // ACTIVATION DU ZOOM
+    // ==============================
+
     svg
       .call(zoom)
       .on('dblclick.zoom', null)
+
+      // Dézoom centré sur le cadre.
       .on('wheel.zoom', function (event) {
         event.preventDefault()
 
@@ -755,6 +774,7 @@ export function createMap(container, geojson, options = {}) {
         const currentTransform = d3.zoomTransform(this)
         const targetScale = currentTransform.k * factor
 
+        // Retour au zoom minimal : recentrage du monde.
         if (!zoomIn && targetScale <= minScale) {
           const centerX =
             (worldBounds[0][0] + worldBounds[1][0]) / 2
@@ -777,6 +797,8 @@ export function createMap(container, geojson, options = {}) {
           return
         }
 
+        // Zoom avant vers le curseur.
+        // Dézoom arrière vers le centre du cadre.
         const position = zoomIn
           ? d3.pointer(event, this)
           : [width / 2, height / 2]
@@ -788,6 +810,7 @@ export function createMap(container, geojson, options = {}) {
         )
       })
 
+    // Application du cadrage initial une seule fois.
     if (worldGeoJSON) {
       svg.call(zoom.transform, initialTransform)
     }

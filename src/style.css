@@ -1,9 +1,9 @@
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-/* ==============================
+/* ============================================
    1. VARIABLES ET THÈMES
-============================== */
+============================================ */
 
 :root {
   font-family: 'DM Sans', sans-serif;
@@ -14,7 +14,9 @@
   --page-bg: #f0eee7;
   --surface: #faf9f5;
   --surface-soft: #eeece4;
-  --map-bg: #9cabad;
+  --surface-hover: #e7e5dc;
+
+  --map-bg: #a9b5b3;
   --border: #c9c5b8;
   --border-soft: #dedace;
 
@@ -26,15 +28,21 @@
   --accent-hover: #71889b;
   --accent-soft: #e2e7e8;
 
+  --success: #36a269;
+  --danger: #d94b4b;
+
   --popup-bg: rgba(250, 249, 245, 0.96);
   --popup-text: #3b536b;
   --popup-label-bg: rgba(230, 229, 220, 0.85);
 
   --shadow: 0 8px 24px rgba(30, 39, 39, 0.18);
+  --shadow-strong: 0 16px 40px rgba(30, 39, 39, 0.18);
 
-  /* Carte */
+  /* Cartographie */
+
   --map-department-fill: #1769D2;
   --map-department-stroke: #dce5eb;
+
   --map-island-fill: #1769D2;
   --map-island-stroke: #dce5eb;
   --map-island-marker: #f0d48a;
@@ -44,13 +52,18 @@
 
   --map-world-fill: #cfc6b4;
   --map-world-stroke: #8c877a;
-  --map-fog-fill: #777d81;
 
-   /* Brouillard - mode clair */
+  /* Brouillard de guerre */
+
   --map-fog-fill: #777d81;
   --map-fog-opacity: 0.10;
   --map-fog-texture: #e4e5e3;
   --map-fog-texture-opacity: 0.12;
+
+  /* Voile d'accueil */
+
+  --home-veil: rgba(246, 244, 235, 0.48);
+  --home-caption: rgba(48, 57, 53, 0.68);
 }
 
 :root[data-theme="dark"] {
@@ -59,6 +72,8 @@
   --page-bg: #171d20;
   --surface: #222a2c;
   --surface-soft: #2b3436;
+  --surface-hover: #354043;
+
   --map-bg: #34464b;
   --border: #465255;
   --border-soft: #394447;
@@ -71,15 +86,21 @@
   --accent-hover: #9aabba;
   --accent-soft: #354448;
 
+  --success: #36a269;
+  --danger: #e05b5b;
+
   --popup-bg: rgba(34, 42, 44, 0.96);
   --popup-text: #c2d0d9;
   --popup-label-bg: rgba(51, 63, 65, 0.9);
 
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-strong: 0 16px 40px rgba(0, 0, 0, 0.35);
 
-  /* Carte */
+  /* Cartographie */
+
   --map-department-fill: #1769D2;
   --map-department-stroke: #dce5eb;
+
   --map-island-fill: #1769D2;
   --map-island-stroke: #dce5eb;
   --map-island-marker: #f0d48a;
@@ -89,63 +110,94 @@
 
   --map-world-fill: #59615e;
   --map-world-stroke: #a3ada7;
-  --map-fog-fill: #252b29;
 
-    /* Brouillard - mode sombre */
+  /* Brouillard de guerre */
+
   --map-fog-fill: #78807c;
   --map-fog-opacity: 0.09;
   --map-fog-texture: #89918e;
   --map-fog-texture-opacity: 0.16;
+
+  /* Voile d'accueil */
+
+  --home-veil: rgba(27, 34, 32, 0.48);
+  --home-caption: rgba(235, 237, 228, 0.72);
 }
 
-/* ==============================
+/* ============================================
    2. BASE
-============================== */
+============================================ */
 
 * {
   box-sizing: border-box;
 }
 
 html,
-body {
+body,
+#app {
+  width: 100%;
+  height: 100%;
   margin: 0;
+}
+
+html,
+body {
   min-width: 360px;
-  min-height: 100%;
 }
 
 body {
-  min-height: 100vh;
   overflow: hidden;
   color: var(--text);
   background: var(--page-bg);
-  transition: background-color 0.25s ease, color 0.25s ease;
+
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+button,
+input {
+  font: inherit;
 }
 
 button {
-  font-family: inherit;
+  color: inherit;
 }
 
-/* ==============================
-   3. HEADER COMPACT
-============================== */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
+}
+
+/* ============================================
+   3. BARRE SUPÉRIEURE
+============================================ */
 
 .topbar {
+  position: relative;
+  z-index: 30;
+
   height: 56px;
   padding: 0 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border-soft);
 
   display: flex;
   align-items: center;
   justify-content: space-between;
 
-  transition: background-color 0.25s ease;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+
   font-family: 'Manrope', sans-serif;
   font-size: 14px;
   font-weight: 800;
@@ -157,41 +209,45 @@ button {
 }
 
 .header-center {
-  font-size: 10px;
-  letter-spacing: 2px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+
   color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 12px;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  background: #68a47b;
-  border-radius: 50%;
+.header-status {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
 }
 
 .theme-toggle {
-  width: 30px;
-  height: 30px;
-  margin-left: 5px;
+  width: 32px;
+  height: 32px;
 
   display: grid;
   place-items: center;
 
   border: 1px solid var(--border);
   border-radius: 8px;
+
   background: var(--surface-soft);
   color: var(--text);
 
   font-size: 15px;
   cursor: pointer;
+
   transition: all 0.2s ease;
 }
 
@@ -200,16 +256,18 @@ button {
   transform: translateY(-1px);
 }
 
-/* ==============================
+/* ============================================
    4. STRUCTURE PRINCIPALE
-============================== */
+============================================ */
 
 .layout {
   position: relative;
+
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
 
-  height: calc(100vh - 56px);
+  width: 100%;
+  height: calc(100% - 56px);
   min-height: 0;
 
   transition: grid-template-columns 0.3s ease;
@@ -219,17 +277,654 @@ button {
   grid-template-columns: 0 minmax(0, 1fr);
 }
 
+.workspace {
+  position: relative;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+  background: var(--page-bg);
+
+  transition: background-color 0.25s ease;
+}
+
+#viewport-content {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ============================================
+   5. SIDEBAR
+============================================ */
+
+.sidebar {
+  position: relative;
+  z-index: 12;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 22px 18px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+
+  overflow: hidden auto;
+
+  background: var(--surface);
+  border-right: 1px solid var(--border-soft);
+
+  opacity: 1;
+  visibility: visible;
+
+  transition:
+    opacity 0.25s ease,
+    padding 0.3s ease,
+    background-color 0.25s ease;
+}
+
 .layout.sidebar-collapsed .sidebar {
   padding-left: 0;
   padding-right: 0;
+
   border-right: none;
+
   opacity: 0;
   visibility: hidden;
 }
 
-.map-section {
-  min-width: 0;
+.sidebar-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  color: var(--muted);
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+}
+
+.menu-icon {
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.main-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-section-label {
+  margin-top: 20px;
+  margin-bottom: 8px;
+  padding-left: 11px;
+
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.nav-button {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 11px;
+
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  background: transparent;
+  color: var(--text-secondary);
+
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nav-button:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.nav-button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--border-soft);
+}
+
+.nav-icon {
+  width: 22px;
+  flex-shrink: 0;
+
+  font-size: 16px;
+  text-align: center;
+}
+
+.nav-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.nav-coming {
+  margin-left: auto;
+
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 17px;
+
+  border-top: 1px solid var(--border-soft);
+
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+/* ============================================
+   6. BOUTON SIDEBAR
+============================================ */
+
+.sidebar-toggle {
+  position: absolute;
+  z-index: 20;
+
+  left: 290px;
+  top: 50%;
+
+  transform: translate(-50%, -50%);
+
+  width: 25px;
+  height: 48px;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+
+  font-size: 22px;
+  cursor: pointer;
+
+  box-shadow: var(--shadow);
+
+  transition:
+    left 0.3s ease,
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.layout.sidebar-collapsed .sidebar-toggle {
+  left: 8px;
+}
+
+.sidebar-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ============================================
+   7. ÉLÉMENTS COMMUNS
+============================================ */
+
+.eyebrow {
+  display: block;
+
+  color: var(--muted);
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.primary-button {
+  min-height: 43px;
+  padding: 0 18px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+
+  background: var(--accent);
+  color: #fff;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.primary-button:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(35, 50, 60, 0.16);
+}
+
+.primary-button span {
+  font-size: 17px;
+}
+
+.text-button {
+  padding: 9px 0;
+
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.text-button:hover {
+  color: var(--accent);
+}
+
+/* ============================================
+   8. ACCUEIL
+============================================ */
+
+.home-view {
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.home-map-frame {
+  position: relative;
+
+  flex: 1;
   min-height: 0;
+
+  overflow: hidden;
+
+  background: var(--map-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+
+  isolation: isolate;
+}
+
+.home-map {
+  position: absolute;
+  inset: 0;
+
+  display: grid;
+  place-items: center;
+
+  overflow: hidden;
+}
+
+.home-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.home-map-veil {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+
+  background: var(--home-veil);
+
+  pointer-events: none;
+}
+
+.home-intro {
+  position: absolute;
+  z-index: 2;
+
+  left: clamp(30px, 7vw, 100px);
+  top: 50%;
+
+  width: min(440px, 65%);
+  transform: translateY(-50%);
+}
+
+.home-intro h1 {
+  margin: 15px 0 12px;
+
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -1.5px;
+}
+
+.home-intro p {
+  max-width: 390px;
+  margin: 0 0 25px;
+
+  color: var(--text-secondary);
+
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.home-map-caption {
+  position: absolute;
+  z-index: 2;
+
+  right: 23px;
+  bottom: 20px;
+
+  color: var(--home-caption);
+
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* ============================================
+   9. SÉLECTION DES UNIVERS
+============================================ */
+
+.selection-view {
+  width: 100%;
+  height: 100%;
+  padding: clamp(25px, 4vw, 55px);
+
+  overflow-y: auto;
+}
+
+.selection-heading {
+  margin-bottom: 35px;
+}
+
+.selection-heading h1 {
+  margin: 10px 0 7px;
+
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(27px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.selection-heading p {
+  margin: 0;
+
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.universe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+
+  max-width: 1150px;
+}
+
+.universe-card {
+  min-width: 0;
+  overflow: hidden;
+
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+
+  box-shadow: 0 4px 14px rgba(30, 39, 39, 0.04);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.universe-card.selected:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+  border-color: var(--accent);
+}
+
+.universe-card.unavailable {
+  opacity: 0.58;
+}
+
+.universe-visual {
+  height: 155px;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.universe-visual span {
+  font-size: 55px;
+}
+
+.france-visual {
+  background: linear-gradient(135deg, #e8e7df, #dce4e2);
+}
+
+.world-visual {
+  background: linear-gradient(135deg, #e6e5dc, #d4dcd7);
+}
+
+.europe-visual {
+  background: linear-gradient(135deg, #e8e4d8, #d9e0df);
+}
+
+.universe-card-content {
+  padding: 19px;
+}
+
+.universe-card-content h2 {
+  margin: 8px 0;
+
+  font-family: 'Manrope', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.universe-card-content p {
+  min-height: 42px;
+  margin: 0 0 18px;
+
+  color: var(--muted);
+
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ============================================
+   10. CONFIGURATION
+============================================ */
+
+.configuration-view {
+  position: relative;
+
+  width: 100%;
+  height: 100%;
+
+  overflow: hidden;
+  isolation: isolate;
+
+  background: var(--map-bg);
+}
+
+.configuration-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+
+  display: grid;
+  place-items: center;
+}
+
+.configuration-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.configuration-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+
+  background: var(--home-veil);
+
+  pointer-events: none;
+}
+
+.configuration-panel {
+  position: absolute;
+  z-index: 2;
+
+  left: clamp(25px, 6vw, 80px);
+  top: 50%;
+
+  width: min(420px, calc(100% - 50px));
+  max-height: calc(100% - 40px);
+  padding: 30px;
+
+  transform: translateY(-50%);
+
+  overflow-y: auto;
+
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+
+  box-shadow: var(--shadow-strong);
+}
+
+.configuration-panel h1 {
+  margin: 11px 0;
+
+  font-family: 'Manrope', sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.configuration-panel > p {
+  margin: 0;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.configuration-summary {
+  margin: 23px 0;
+  padding: 15px 0;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+
+  border-top: 1px solid var(--border-soft);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.configuration-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.configuration-summary strong {
+  font-family: 'Manrope', sans-serif;
+  font-size: 21px;
+}
+
+.configuration-summary span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.configuration-options {
+  margin-bottom: 22px;
+}
+
+.configuration-options h3 {
+  margin: 0 0 15px;
+
+  color: var(--muted);
+
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.configuration-options label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  margin: 11px 0;
+
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.configuration-options input {
+  accent-color: var(--accent);
+}
+
+.launch-button {
+  width: 100%;
+}
+
+.configuration-panel .text-button {
+  margin-top: 12px;
+}
+
+/* ============================================
+   11. ÉCRAN DE JEU
+============================================ */
+
+.game-view {
+  width: 100%;
+  height: 100%;
   padding: 12px 24px 8px;
 
   display: flex;
@@ -238,114 +933,175 @@ button {
   overflow: hidden;
 }
 
-/* Ancien titre */
+.game-bar {
+  flex-shrink: 0;
 
-.map-heading {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.7fr) minmax(250px, 1.8fr) minmax(180px, 0.8fr);
+  align-items: center;
+  gap: 18px;
+
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+
+.game-question {
+  min-width: 0;
+  max-width: 270px;
+
+  grid-column: 1;
+  justify-self: start;
+}
+
+.game-kicker {
+  display: block;
+
+  margin-bottom: 5px;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.game-question strong {
+  display: block;
+
+  overflow-wrap: break-word;
+  white-space: normal;
+
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.game-progress {
+  width: 100%;
+  max-width: 600px;
+  min-width: 0;
+
+  grid-column: 2;
+  justify-self: center;
+}
+
+.progress-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+
+  margin-bottom: 7px;
+
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
-.eyebrow,
-.info-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.7px;
-  color: var(--muted);
+.progress-label strong {
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-h1 {
-  margin: 5px 0;
-  font-family: 'Manrope', sans-serif;
-  font-size: 34px;
-  font-weight: 700;
+.progress-track {
+  height: 7px;
+
+  overflow: hidden;
+
+  border-radius: 10px;
+  background: var(--surface-soft);
 }
 
-.map-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
+#progress-fill {
+  width: 0%;
+  height: 100%;
+
+  border-radius: inherit;
+  background: var(--success);
+
+  transition: width 0.3s ease;
 }
 
-.map-counter {
+.game-actions {
+  grid-column: 3;
+  justify-self: end;
+
   display: flex;
-  flex-direction: column;
-  text-align: right;
-}
-
-.map-counter strong {
-  font-family: 'Manrope', sans-serif;
-  font-size: 27px;
-}
-
-.map-counter span {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-/* ==============================
-   5. ONGLETS
-============================== */
-
-.map-tabs {
-  display: flex;
-  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 10px;
-  overflow-x: auto;
-  flex-shrink: 0;
-  scrollbar-width: thin;
 }
 
-.map-tab {
-  flex-shrink: 0;
-  padding: 9px 11px;
+.pass-button,
+.hint-button,
+.exit-game-button {
+  min-height: 37px;
+  padding: 0 13px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 
   border: 1px solid var(--border);
   border-radius: 8px;
 
-  background: var(--surface);
-  color: var(--text-secondary);
+  background: var(--surface-soft);
+  color: var(--text);
 
-  font: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
   white-space: nowrap;
+
   cursor: pointer;
 
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
 }
 
-.map-tab:hover {
+.pass-button:hover:not(:disabled),
+.hint-button:hover:not(:disabled),
+.exit-game-button:hover {
   background: var(--accent-soft);
-  color: var(--text);
+  transform: translateY(-1px);
 }
 
-.map-tab.active {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
+.pass-button:disabled,
+.hint-button:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
-/* ==============================
-   6. CADRE ET CARTE
-============================== */
+.pass-button span,
+.hint-button span {
+  font-size: 13px;
+}
+
+.exit-game-button {
+  width: 37px;
+  padding: 0;
+
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ============================================
+   12. CADRE CARTOGRAPHIQUE DU JEU
+============================================ */
 
 .map-container {
   position: relative;
-  flex: 1;
 
+  flex: 1;
   min-width: 0;
   min-height: 0;
-
-  background: var(--map-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
 
   display: grid;
   place-items: center;
 
   overflow: visible;
+
+  background: var(--map-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
   transition: background-color 0.25s ease;
 }
 
@@ -364,99 +1120,100 @@ h1 {
 
 #france-map svg {
   display: block;
+
   width: 100%;
-  height: 100%;
+  height: auto;
+
   max-width: 100%;
   max-height: 100%;
+
+  cursor: grab;
+  touch-action: none;
 }
 
-.map-placeholder {
-  padding: 20px;
-  text-align: center;
+#france-map svg:active {
+  cursor: grabbing;
 }
-
-.placeholder-icon {
-  margin-bottom: 15px;
-  font-size: 52px;
-}
-
-.map-placeholder h2 {
-  margin: 0 0 8px;
-  font-family: 'Manrope', sans-serif;
-  font-size: 19px;
-}
-
-.map-placeholder p {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-/* ==============================
-   7. PIED DE CARTE
-============================== */
 
 .map-footer {
-  display: flex;
-  justify-content: space-between;
   flex-shrink: 0;
 
-  padding-top: 7px;
+  display: flex;
+  justify-content: space-between;
+
+  padding-top: 8px;
   padding-bottom: 2px;
 
   color: var(--muted);
   font-size: 10px;
 }
 
-/* ==============================
-   8. TERRITOIRES D'OUTRE-MER
-============================== */
+/* ============================================
+   13. STYLE CARTOGRAPHIQUE
+============================================ */
 
-#france-map.territory-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 140px;
-  gap: 8px;
-  padding: 10px;
-  align-content: start;
-  overflow-y: auto;
+.world-map path {
+  stroke-linejoin: round;
 }
 
-.territory-card {
-  min-width: 0;
-  height: 140px;
-  padding: 7px;
-
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  overflow: hidden;
+.world-fog-overlay,
+.world-fog-texture {
+  pointer-events: none;
 }
 
-.territory-card h3 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  text-align: center;
+.world-fog-texture {
+  mix-blend-mode: normal;
 }
 
-.territory-map {
-  width: 100%;
-  height: 105px;
+.departments path {
+  transition:
+    fill 0.15s ease,
+    stroke 0.15s ease;
 }
 
-.territory-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.revealed-territories path {
+  fill: var(--map-department-fill);
+  stroke: var(--map-department-stroke);
 }
 
-/* ==============================
-   9. FENÊTRE ÎLE-DE-FRANCE
-============================== */
+.island-markers circle {
+  fill: var(--map-island-marker);
+  stroke: #34434c;
+  stroke-width: 0.7;
+}
+
+/* ============================================
+   14. ANIMATION DES INDICES
+============================================ */
+
+@keyframes territory-hint {
+  0%, 100% {
+    fill: var(--map-department-fill);
+  }
+
+  25%, 75% {
+    fill: #fff1a8;
+  }
+
+  50% {
+    fill: var(--map-department-fill);
+  }
+}
+
+.departments path.hint-flash,
+.marker-core.hint-flash {
+  animation: territory-hint 0.5s ease-in-out 2;
+}
+
+/* ============================================
+   15. FENÊTRE ÎLE-DE-FRANCE
+============================================ */
 
 .idf-popup {
   position: absolute;
-  transform: translate(-50%, -100%);
   z-index: 20;
+
+  transform: translate(-50%, -100%);
 
   width: min(310px, calc(100% - 16px));
   padding: 12px;
@@ -466,6 +1223,7 @@ h1 {
 
   border: 1px solid var(--border);
   border-radius: 12px;
+
   box-shadow: var(--shadow);
 
   backdrop-filter: blur(8px);
@@ -476,6 +1234,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
+
   margin-bottom: 5px;
 }
 
@@ -486,25 +1245,28 @@ h1 {
 }
 
 .idf-popup-header strong {
+  color: var(--popup-text);
+
   font-family: 'Manrope', sans-serif;
   font-size: 15px;
-  color: var(--popup-text);
 }
 
 .idf-popup-header span {
-  font-size: 11px;
   color: var(--muted);
+  font-size: 11px;
 }
 
 .idf-popup-count {
   width: 27px;
   height: 27px;
+
   display: grid;
   place-items: center;
 
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--popup-text) !important;
+
   font-weight: 700;
 }
 
@@ -530,458 +1292,124 @@ h1 {
   justify-content: center;
 }
 
-/* ==============================
-   10. BARRE LATÉRALE
-============================== */
+/* ============================================
+   16. CHARGEMENT ET ERREURS
+============================================ */
 
-.sidebar {
-  min-height: 0;
-  padding: 20px 21px;
-
-  background: var(--surface);
-  border-right: 1px solid var(--border-soft);
+.loading-screen,
+.loading-error {
+  width: 100%;
+  height: 100%;
 
   display: flex;
   flex-direction: column;
-  gap: 18px;
-
-  overflow-y: auto;
-}
-
-.sidebar-title {
-  display: flex;
-  justify-content: space-between;
-
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-}
-
-.menu-icon {
-  font-size: 17px;
-  color: var(--muted);
-}
-
-.info-card {
-  padding: 17px;
-
-  background: var(--surface-soft);
-  border: 1px solid var(--border-soft);
-  border-radius: 9px;
-}
-
-.info-card h2 {
-  margin: 12px 0 8px;
-  font-family: 'Manrope', sans-serif;
-  font-size: 21px;
-}
-
-.info-card p,
-.sidebar-group p {
-  margin-bottom: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.sidebar-group h3 {
-  margin-bottom: 14px;
-  font-size: 10px;
-  letter-spacing: 1.3px;
-}
-
-.sidebar-group label {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  justify-content: center;
 
-  color: var(--text-secondary);
+  text-align: center;
+}
+
+.loading-globe {
+  margin-bottom: 12px;
+  font-size: 38px;
+
+  animation: globe-loading 1.5s ease-in-out infinite;
+}
+
+.loading-screen p,
+.loading-error p {
+  color: var(--muted);
   font-size: 12px;
 }
 
-.sidebar-group input {
-  accent-color: var(--accent);
+.loading-error h2 {
+  font-family: 'Manrope', sans-serif;
+  font-size: 22px;
 }
 
-.color-preview {
-  display: flex;
-  gap: 5px;
+@keyframes globe-loading {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  50% {
+    transform: rotate(12deg) scale(1.08);
+  }
 }
 
-.color-preview span {
-  flex: 1;
-  height: 22px;
-  border-radius: 4px;
+/* ============================================
+   17. PETITS ÉCRANS
+============================================ */
+
+@media (max-width: 1050px) {
+  .game-bar {
+    grid-template-columns: minmax(130px, 0.7fr) minmax(180px, 1.3fr) auto;
+    gap: 10px;
+  }
+
+  .pass-button,
+  .hint-button {
+    padding: 0 10px;
+  }
+
+  .universe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-
-.color-preview span:nth-child(1) { background: #c9d8b8; }
-.color-preview span:nth-child(2) { background: #e8d5ae; }
-.color-preview span:nth-child(3) { background: #b7cbd0; }
-.color-preview span:nth-child(4) { background: #d7bdba; }
-.color-preview span:nth-child(5) { background: #c9c4dc; }
-.color-preview span:nth-child(6) { background: #e1d6b7; }
-
-.sidebar-bottom {
-  margin-top: auto;
-  padding-top: 17px;
-
-  border-top: 1px solid var(--border-soft);
-  color: var(--muted);
-
-  font-size: 9px;
-  letter-spacing: 1px;
-}
-
-/* ==============================
-   11. STYLE CARTOGRAPHIQUE
-============================== */
-
-.world-map path {
-  stroke-linejoin: round;
-}
-
-.world-fog-overlay {
-  pointer-events: none;
-}
-
-.world-fog-texture {
-  pointer-events: none;
-  mix-blend-mode: normal;
-}
-
-/* Les couleurs et contours des départements
-   sont contrôlés par JavaScript. */
-
-.departments path {
-  transition: fill 0.15s ease, stroke 0.15s ease;
-}
-
-.revealed-territories path {
-  fill: var(--map-department-fill);
-  stroke: var(--map-department-stroke);
-}
-
-.island-markers circle {
-  fill: var(--map-island-marker);
-  stroke: #34434c;
-  stroke-width: 0.7;
-}
-
-/* ==============================
-   12. TRANSITIONS
-============================== */
-
-.topbar,
-.sidebar,
-.map-container,
-.map-tab,
-.territory-card,
-.info-card,
-.idf-popup,
-.theme-toggle {
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease;
-}
-
-/* ==============================
-   13. PETITS ÉCRANS
-============================== */
 
 @media (max-width: 800px) {
   body {
     overflow: auto;
   }
 
+  .layout {
+    height: auto;
+    min-height: calc(100% - 56px);
+
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    order: 2;
+
+    overflow: visible;
+
+    border-top: 1px solid var(--border-soft);
+    border-right: none;
+  }
+
   .sidebar-toggle {
     display: none;
   }
 
-  .layout {
-    grid-template-columns: 1fr;
-    height: auto;
-    min-height: calc(100vh - 56px);
+  .workspace {
+    order: 1;
+
+    min-height: 650px;
+    overflow: visible;
+  }
+
+  #viewport-content {
+    min-height: 650px;
   }
 
   .header-center {
     display: none;
   }
 
-  .map-section {
-    order: 1;
+  .home-view {
     min-height: 650px;
-    padding: 12px 16px;
   }
 
-  .sidebar {
-    order: 2;
-    border-right: none;
-    border-top: 1px solid var(--border-soft);
-    overflow: visible;
-  }
-}
-
-@media (max-width: 700px) {
-  #france-map.territory-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 125px;
+  .configuration-view {
+    min-height: 650px;
   }
 
-  .territory-card {
-    height: 125px;
+  .game-view {
+    min-height: 650px;
   }
 
-  .territory-map {
-    height: 90px;
-  }
-
-  .topbar {
-    padding: 0 14px;
-  }
-
-  .map-footer {
-    font-size: 9px;
-  }
-}
-
-@media (max-height: 750px) and (min-width: 801px) {
-  .map-section {
-    padding-top: 8px;
-    padding-bottom: 6px;
-  }
-
-  .sidebar {
-    padding-top: 13px;
-    padding-bottom: 13px;
-    gap: 13px;
-  }
-
-  .map-tabs {
-    margin-bottom: 7px;
-  }
-}
-
-/* Navigation sur la carte */
-
-#france-map svg {
-  cursor: grab;
-  touch-action: none;
-}
-
-#france-map svg:active {
-  cursor: grabbing;
-}
-
-/* ==============================
-   14. BOUTON BARRE LATÉRALE
-============================== */
-
-.sidebar-toggle {
-  position: absolute;
-  z-index: 10;
-
-  left: 290px;
-  top: 50%;
-  transform: translate(-50%, -50%);
-
-  width: 25px;
-  height: 48px;
-
-  display: grid;
-  place-items: center;
-
-  background: var(--surface);
-  color: var(--text-secondary);
-
-  border: 1px solid var(--border);
-  border-radius: 0 8px 8px 0;
-
-  font-size: 22px;
-  cursor: pointer;
-
-  box-shadow: var(--shadow);
-
-  transition:
-    left 0.3s ease,
-    background-color 0.25s ease,
-    color 0.25s ease;
-}
-
-.layout.sidebar-collapsed .sidebar-toggle {
-  left: 8px;
-}
-
-.sidebar-toggle:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-
-
-/* ==============================
-   15. BARRE DE JEU
-============================== */
-
-/* Barre de jeu */
-.game-bar {
-  display: grid;
-  grid-template-columns: minmax(110px, 0.6fr) minmax(400px, 1.8fr) minmax(170px, 0.8fr);
-  align-items: center;
-  gap: 18px;
-  padding: 12px 16px;
-  margin-bottom: 10px;
-}
-
-/* Zone du nom du territoire */
-.game-question {
-  max-width: 270px;
-  min-width: 0;
-  white-space: normal;
-}
-
-/* Nom du territoire sur deux lignes si nécessaire */
-.game-question strong {
-  display: block;
-  white-space: normal;
-  overflow-wrap: break-word;
-  line-height: 1.3;
-}
-
-.game-kicker {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 1.2px;
-  margin-bottom: 4px;
-}
-
-.game-question strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.game-progress {
-  width: 100%;
-  max-width: 600px;
-  min-width: 0;
-  justify-self: center;
-  grid-column: 2;
-}
-
-.game-question {
-  grid-column: 1;
-  justify-self: start;
-}
-
-.game-actions {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.progress-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 7px;
-
-  color: var(--text-secondary);
-  font-size: 16px;
-}
-
-.progress-label strong {
-  color: var(--text);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.progress-track {
-  height: 7px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--surface-soft);
-}
-
-#progress-fill {
-  width: 0%;
-  height: 100%;
-  border-radius: inherit;
-  background: #36a269;
-  transition: width 0.3s ease;
-}
-
-.pass-button,
-.hint-button {
-  position: static;
-  z-index: auto;
-
-  padding: 10px 16px;
-
-  border: 1px solid var(--border);
-  border-radius: 8px;
-
-  background: var(--surface-soft);
-  color: var(--text);
-
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-
-  transition: background-color 0.2s ease, transform 0.2s ease;
-}
-
-.pass-button:hover:not(:disabled),
-.hint-button:hover:not(:disabled) {
-  background: var(--accent-soft);
-  transform: translateY(-1px);
-}
-
-.pass-button:disabled,
-.hint-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.pass-button span,
-.hint-button span {
-  margin-left: 5px;
-  font-size: 14px;
-}
-
-/* ==============================
-   16. ANIMATION DE L'INDICE
-============================== */
-
-@keyframes territory-hint {
-  0%, 100% {
-    fill: var(--map-department-fill);
-  }
-
-  25%, 75% {
-    fill: #fff1a8;
-  }
-
-  50% {
-    fill: var(--map-department-fill);
-  }
-}
-
-.departments path.hint-flash,
-.marker-core.hint-flash {
-  animation: territory-hint 0.5s ease-in-out 2;
-}
-
-/* ==============================
-   17. ADAPTATION BARRE DE JEU
-============================== */
-
-@media (max-width: 800px) {
   .game-bar {
     grid-template-columns: 1fr auto;
     gap: 12px;
@@ -989,6 +1417,7 @@ h1 {
 
   .game-question {
     grid-column: 1 / -1;
+    max-width: none;
   }
 
   .game-progress {
@@ -999,14 +1428,61 @@ h1 {
 
   .game-actions {
     grid-column: 1 / -1;
-    justify-content: flex-end;
+    justify-self: end;
   }
 }
 
-@media (max-width: 480px) {
-  .game-bar {
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .header-status {
+    display: none;
+  }
+
+  .home-view {
     padding: 10px;
-    gap: 8px;
+  }
+
+  .home-intro {
+    left: 22px;
+    width: calc(100% - 44px);
+  }
+
+  .home-intro h1 {
+    font-size: 34px;
+  }
+
+  .home-intro p {
+    font-size: 12px;
+  }
+
+  .selection-view {
+    padding: 22px 16px;
+  }
+
+  .universe-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .universe-visual {
+    height: 120px;
+  }
+
+  .configuration-panel {
+    left: 15px;
+    width: calc(100% - 30px);
+    padding: 22px;
+  }
+
+  .game-view {
+    padding: 10px;
+  }
+
+  .game-bar {
+    padding: 10px 5px;
+    gap: 9px;
   }
 
   .game-question strong {
@@ -1015,6 +1491,74 @@ h1 {
 
   .pass-button,
   .hint-button {
-    padding: 9px 11px;
+    min-height: 35px;
+    padding: 0 10px;
+    font-size: 11px;
   }
+
+  .exit-game-button {
+    width: 35px;
+  }
+
+  .map-footer {
+    font-size: 9px;
+  }
+}
+
+/* ============================================
+   18. PETITES HAUTEURS D'ÉCRAN
+============================================ */
+
+@media (max-height: 750px) and (min-width: 801px) {
+  .sidebar {
+    padding-top: 15px;
+    padding-bottom: 15px;
+    gap: 15px;
+  }
+
+  .game-view {
+    padding-top: 8px;
+    padding-bottom: 6px;
+  }
+
+  .game-bar {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .home-view {
+    padding: 12px;
+  }
+
+  .configuration-panel {
+    padding: 23px;
+  }
+}
+
+/* ============================================
+   19. TRANSITIONS GÉNÉRALES
+============================================ */
+
+.topbar,
+.sidebar,
+.workspace,
+.map-container,
+.universe-card,
+.configuration-panel,
+.theme-toggle,
+.sidebar-toggle,
+.nav-button,
+.primary-button {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.brand {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
