@@ -51,17 +51,17 @@ document.querySelector('#app').innerHTML = `
       </div>
 
       <div class="info-card">
-        <div class="info-label">TERRITOIRE SÉLECTIONNÉ</div>
-        <h2>France</h2>
+        <div class="info-label">MODE DE JEU</div>
+        <h2>Test des territoires</h2>
         <p>
-          Sélectionnez un département sur la carte
-          pour découvrir ses informations.
+          Place les territoires demandés sur la carte.
+          Les bonnes réponses sont conservées.
         </p>
       </div>
 
       <div class="sidebar-group">
         <h3>COUCHES CARTOGRAPHIQUES</h3>
-        <label><input type="checkbox" checked disabled /> Départements</label>
+        <label><input type="checkbox" checked disabled /> Territoires</label>
         <label><input type="checkbox" disabled /> Numéros</label>
         <label><input type="checkbox" disabled /> Villes principales</label>
         <label><input type="checkbox" disabled /> Relief</label>
@@ -93,22 +93,49 @@ document.querySelector('#app').innerHTML = `
     </button>
 
     <section class="map-section">
-      <div class="map-tabs">
-        <button class="map-tab active" data-map="metropole">
-          Métropole · 96
-        </button>
+      <div class="game-bar">
+        <div class="game-question">
+          <span class="game-kicker">PLACE LE TERRITOIRE</span>
+          <strong id="question-name">Chargement...</strong>
+        </div>
 
-        <button class="map-tab" data-map="drom">
-          Départements et régions d'outre-mer (DROM) · 5
-        </button>
+        <div class="game-progress">
+          <div class="progress-label">
+            <span>Progression</span>
+            <strong id="progress-count">0 / 109</strong>
+          </div>
 
-        <button class="map-tab" data-map="com">
-          Collectivités d'outre-mer (COM) · 5
-        </button>
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-label="Progression du jeu"
+            aria-valuemin="0"
+            aria-valuemax="109"
+            aria-valuenow="0"
+            id="progress-track"
+          >
+            <div id="progress-fill"></div>
+          </div>
+        </div>
 
-        <button class="map-tab" data-map="autres">
-          Autres territoires · 3
-        </button>
+        <div class="game-actions">
+          <button
+            class="hint-button"
+            id="hint-button"
+            type="button"
+            title="Faire clignoter le bon territoire"
+          >
+            Indice <span>✦</span>
+          </button>
+
+          <button
+            class="pass-button"
+            id="pass-button"
+            type="button"
+          >
+            Passer <span>↻</span>
+          </button>
+        </div>
       </div>
 
       <div class="map-container">
@@ -117,7 +144,7 @@ document.querySelector('#app').innerHTML = `
 
       <div class="map-footer">
         <span>© GeoQuiz – Atlas interactif</span>
-        <span>Projection géographique : France</span>
+        <span>Mode test · Tous les territoires français</span>
       </div>
     </section>
   </main>
@@ -129,6 +156,16 @@ document.querySelector('#app').innerHTML = `
 
 const sidebarLayout = document.querySelector('.layout')
 const sidebarToggle = document.querySelector('#sidebar-toggle')
+
+// Sidebar repliée par défaut au chargement
+sidebarLayout.classList.add('sidebar-collapsed')
+
+sidebarToggle.textContent = '›'
+sidebarToggle.setAttribute('aria-expanded', 'false')
+sidebarToggle.setAttribute(
+  'aria-label',
+  'Afficher le panneau latéral'
+)
 
 sidebarToggle.addEventListener('click', () => {
   const isCollapsed =
@@ -188,6 +225,25 @@ themeToggle.addEventListener('click', () => {
 })
 
 // ==============================
+// OUTILS DU JEU
+// ==============================
+
+function shuffleArray(array) {
+  const shuffled = [...array]
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+
+    ;[shuffled[i], shuffled[j]] = [
+      shuffled[j],
+      shuffled[i]
+    ]
+  }
+
+  return shuffled
+}
+
+// ==============================
 // CHARGEMENT DES DONNÉES
 // ==============================
 
@@ -214,56 +270,29 @@ async function testGeographicData() {
 
     const worldGeoJSON = await worldResponse.json()
 
-// Correction de l'orientation des anneaux pour D3
-function correctWorldOrientation(feature) {
-  const geometry = feature.geometry
+    // Correction de l'orientation des anneaux pour D3
+    function correctWorldOrientation(feature) {
+      const geometry = feature.geometry
 
-  if (!geometry) return feature
+      if (!geometry) return feature
 
-  const reverseRings = rings =>
-    rings.map(ring => [...ring].reverse())
+      const reverseRings = rings =>
+        rings.map(ring => [...ring].reverse())
 
-  if (geometry.type === 'Polygon') {
-    geometry.coordinates = reverseRings(geometry.coordinates)
-  }
+      if (geometry.type === 'Polygon') {
+        geometry.coordinates = reverseRings(geometry.coordinates)
+      }
 
-  if (geometry.type === 'MultiPolygon') {
-    geometry.coordinates = geometry.coordinates.map(
-      polygon => reverseRings(polygon)
-    )
-  }
+      if (geometry.type === 'MultiPolygon') {
+        geometry.coordinates = geometry.coordinates.map(
+          polygon => reverseRings(polygon)
+        )
+      }
 
-  return feature
-}
+      return feature
+    }
 
-worldGeoJSON.features.forEach(correctWorldOrientation)
-
-console.log(
-  'SURFACES APRÈS CORRECTION :',
-  worldGeoJSON.features.map(feature => d3.geoArea(feature)).slice(0, 5)
-)
-    console.log('NOMBRE DE FORMES :', worldGeoJSON.features.length)
-
-console.log(
-  'TYPES DE GÉOMÉTRIE :',
-  JSON.stringify([
-    ...new Set(
-      worldGeoJSON.features.map(
-        feature => feature.geometry?.type
-      )
-    )
-  ])
-)
-
-console.log(
-  'PREMIÈRE FORME :',
-  JSON.stringify(worldGeoJSON.features[0], null, 2)
-)
-
-console.log(
-  'PREMIÈRE GÉOMÉTRIE :',
-  worldGeoJSON.features[0]?.geometry?.type
-)
+    worldGeoJSON.features.forEach(correctWorldOrientation)
 
     console.log(
       'Carte mondiale chargée :',
@@ -275,131 +304,442 @@ console.log(
     // DÉPARTEMENTS MÉTROPOLITAINS
     // ==============================
 
+    const dromCodes = new Set(
+      drom.features.map(feature =>
+        String(feature.properties.code)
+      )
+    )
+
     const metropolitanDepartments = {
       ...departments,
 
       features: departments.features.filter(
         department =>
-          !drom.features.some(
-            overseas =>
-              overseas.properties.code === department.properties.code
-          )
+          !dromCodes.has(String(department.properties.code))
       )
     }
+
+    // ==============================
+    // TOUS LES TERRITOIRES FRANÇAIS
+    // ==============================
+
+    const allTerritories = [
+      ...departments.features,
+      ...com.features,
+      ...otherTerritories.features
+    ]
+
+    console.log('Territoires réunis :', allTerritories.length)
+
+    // ==============================
+    // CONTENEUR DE LA CARTE
+    // ==============================
 
     const container = document.querySelector('#france-map')
 
     // ==============================
-    // AFFICHAGE DES CARTES
+    // ÉTAT DU JEU
     // ==============================
 
-    function showMap(type) {
-      container.innerHTML = ''
+    const questionQueue = shuffleArray(allTerritories)
+    const foundCodes = new Set()
 
-      container.classList.toggle(
-        'territory-grid',
-        type !== 'metropole'
-      )
+    let wrongCode = null
+    let wrongTimer = null
+    let hintTimer = null
+    let hintFrame = null
+    let mapSvg = null
 
-      let selectedFeatures
+    const questionName = document.querySelector('#question-name')
+    const progressCount = document.querySelector('#progress-count')
+    const progressFill = document.querySelector('#progress-fill')
+    const progressTrack = document.querySelector('#progress-track')
+    const hintButton = document.querySelector('#hint-button')
+    const passButton = document.querySelector('#pass-button')
 
-      if (type === 'metropole') {
-        selectedFeatures = metropolitanDepartments.features
-      } else if (type === 'drom') {
-        selectedFeatures = drom.features
-      } else if (type === 'com') {
-        selectedFeatures = com.features
-      } else {
-        selectedFeatures = otherTerritories.features
+    const totalTerritories = questionQueue.length
+
+    // ==============================
+    // TERRITOIRE ACTUELLEMENT DEMANDÉ
+    // ==============================
+
+    function getCurrentTerritory() {
+      return questionQueue[0] || null
+    }
+
+    function isTerritoryFound(code) {
+      return foundCodes.has(String(code))
+    }
+
+    // ==============================
+    // COULEURS DE LA CARTE
+    // ==============================
+
+    function getTerritoryFill(feature) {
+      const code = String(feature.properties.code)
+
+      if (foundCodes.has(code)) {
+        return '#36a269'
       }
 
-      // Carte principale : France + monde + brouillard
-      if (type === 'metropole') {
-        createMap(
-          container,
-          {
-            type: 'FeatureCollection',
-            features: selectedFeatures
-          },
-          {
-            interactive: true,
-            zoomable: true,
-            worldGeoJSON,
+      if (wrongCode === code) {
+        return '#d94b4b'
+      }
 
-            revealedGeoJSON: {
-              type: 'FeatureCollection',
-              features: [
-                ...departments.features,
-                ...drom.features,
-                ...com.features,
-                ...otherTerritories.features
-              ]
-            }
-          }
+      return 'var(--map-department-fill)'
+    }
+
+    function refreshMapColors() {
+      if (!mapSvg) return
+
+      // Territoires dessinés sous forme de polygones
+      mapSvg
+        .selectAll('.departments path')
+        .interrupt()
+        .attr('fill', getTerritoryFill)
+
+      // Marqueurs ultramarins :
+// centre bleu si non validés, vert si validés.
+// Contour blanc au repos.
+mapSvg
+  .selectAll('.marker-core')
+  .interrupt()
+  .attr('fill', item =>
+    foundCodes.has(String(item.code))
+      ? '#36a269'
+      : '#0066ff'
+  )
+  .attr('stroke', '#ffffff')
+    }
+
+    // ==============================
+    // CLIGNOTEMENT ROUGE DES MARQUEURS
+    // ==============================
+
+    function flashWrongMarkers(code) {
+      d3.selectAll('.marker-core')
+        .filter(d => String(d.code) === String(code))
+        .interrupt()
+        .attr('fill', '#0066ff')
+        .attr('stroke', '#ffffff')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#e53935')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#ffffff')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#e53935')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#ffffff')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#e53935')
+        .transition('wrong-flash')
+        .duration(180)
+        .attr('stroke', '#ffffff')
+    }
+
+    // ==============================
+// CLIGNOTEMENT ROUGE DES DÉPARTEMENTS
+// ==============================
+
+function flashWrongDepartments(code) {
+  mapSvg
+    .selectAll('.departments path')
+    .filter(feature =>
+      String(feature?.properties?.code) === String(code)
+    )
+    .interrupt('wrong-flash')
+    .attr('fill', '#e53935')
+    .transition('wrong-flash')
+    .duration(180)
+    .attr('fill', 'var(--map-department-fill)')
+    .transition('wrong-flash')
+    .duration(180)
+    .attr('fill', '#e53935')
+    .transition('wrong-flash')
+    .duration(180)
+    .attr('fill', 'var(--map-department-fill)')
+    .transition('wrong-flash')
+    .duration(180)
+    .attr('fill', '#e53935')
+    .transition('wrong-flash')
+    .duration(180)
+    .attr('fill', 'var(--map-department-fill)')
+}
+    // ==============================
+    // ARRÊTER UN INDICE EN COURS
+    // ==============================
+
+    function clearHintAnimation() {
+      if (hintTimer) {
+        clearTimeout(hintTimer)
+        hintTimer = null
+      }
+
+      if (hintFrame !== null) {
+        cancelAnimationFrame(hintFrame)
+        hintFrame = null
+      }
+
+      if (!mapSvg) return
+
+      mapSvg
+        .selectAll('.departments path, .marker-core')
+        .classed('hint-flash', false)
+    }
+
+    // ==============================
+    // BOUTON INDICE
+    // ==============================
+
+    function showHint() {
+      const currentTerritory = getCurrentTerritory()
+
+      if (!currentTerritory || !mapSvg) return
+
+      clearHintAnimation()
+
+      const expectedCode = String(
+        currentTerritory.properties.code
+      )
+
+      const hintTargets = mapSvg
+        .selectAll('.departments path, .marker-core')
+        .filter(feature => {
+          const code =
+            feature?.properties?.code ??
+            feature?.code ??
+            feature?.feature?.properties?.code
+
+          return String(code) === expectedCode
+        })
+
+      if (hintTargets.empty()) {
+        console.warn(
+          'Indice : territoire introuvable sur la carte :',
+          expectedCode
         )
+        return
+      }
+
+      hintTargets.classed('hint-flash', false)
+
+      hintFrame = requestAnimationFrame(() => {
+        hintTargets.classed('hint-flash', true)
+        hintFrame = null
+      })
+
+      hintTimer = setTimeout(() => {
+        hintTargets.classed('hint-flash', false)
+        hintTimer = null
+      }, 1100)
+    }
+
+    hintButton.addEventListener('click', showHint)
+
+    // ==============================
+    // AFFICHAGE DE LA PROGRESSION
+    // ==============================
+
+    function updateGameInterface() {
+      const foundCount = foundCodes.size
+
+      const percentage = totalTerritories > 0
+        ? (foundCount / totalTerritories) * 100
+        : 0
+
+      progressCount.textContent =
+        `${foundCount} / ${totalTerritories}`
+
+      progressFill.style.width = `${percentage}%`
+
+      progressTrack.setAttribute(
+        'aria-valuenow',
+        String(foundCount)
+      )
+
+      progressTrack.setAttribute(
+        'aria-valuemax',
+        String(totalTerritories)
+      )
+
+      const currentTerritory = getCurrentTerritory()
+
+      if (!currentTerritory) {
+        questionName.textContent = 'Bravo ! Partie terminée'
+        hintButton.disabled = true
+        passButton.disabled = true
+        passButton.textContent = 'Terminé ✓'
+        return
+      }
+
+      questionName.textContent =
+        `${currentTerritory.properties.nom} (${currentTerritory.properties.code})`
+
+      hintButton.disabled = false
+      passButton.disabled = false
+      passButton.innerHTML = 'Passer <span>↻</span>'
+    }
+
+    // ==============================
+    // VALIDATION D'UNE RÉPONSE
+    // ==============================
+
+    function handleTerritoryClick(feature) {
+      const currentTerritory = getCurrentTerritory()
+
+      if (!currentTerritory) return
+
+      const clickedCode = String(feature.properties.code)
+      const expectedCode = String(currentTerritory.properties.code)
+
+      // Ignorer les territoires déjà trouvés
+      if (foundCodes.has(clickedCode)) return
+
+      // Mauvaise réponse
+if (clickedCode !== expectedCode) {
+  wrongCode = clickedCode
+
+  refreshMapColors()
+
+  // Clignotement des marqueurs ultramarins.
+  flashWrongMarkers(clickedCode)
+
+  // Clignotement des départements métropolitains.
+  flashWrongDepartments(clickedCode)
+
+        if (wrongTimer) {
+          clearTimeout(wrongTimer)
+        }
+
+        wrongTimer = setTimeout(() => {
+          wrongCode = null
+          wrongTimer = null
+          refreshMapColors()
+        }, 1000)
 
         return
       }
 
-      // Cartes individuelles des territoires
-      selectedFeatures.forEach(feature => {
-        const card = document.createElement('div')
-        card.className = 'territory-card'
+      // Bonne réponse
+      clearHintAnimation()
 
-        const title = document.createElement('h3')
-        title.textContent = feature.properties.nom
+      foundCodes.add(expectedCode)
+      questionQueue.shift()
 
-        const mapArea = document.createElement('div')
-        mapArea.className = 'territory-map'
+      wrongCode = null
 
-        card.append(title, mapArea)
-        container.appendChild(card)
+      if (wrongTimer) {
+        clearTimeout(wrongTimer)
+        wrongTimer = null
+      }
 
-        // Image spéciale pour la Polynésie française
-        if (feature.properties.code === '987') {
-          const img = document.createElement('img')
-
-          img.src = '/images/Polynésie_française_map.png'
-          img.alt = 'Carte de la Polynésie française'
-          img.className = 'territory-image'
-
-          mapArea.appendChild(img)
-
-          return
-        }
-
-        createMap(mapArea, {
-          type: 'FeatureCollection',
-          features: [feature]
-        })
-      })
+      // Les polygones et tous les marqueurs associés
+      // passent au vert et y restent.
+      refreshMapColors()
+      updateGameInterface()
     }
 
     // ==============================
-    // NAVIGATION ENTRE LES CARTES
+    // PASSER UN TERRITOIRE
     // ==============================
 
-    document.querySelectorAll('.map-tab').forEach(button => {
-      button.addEventListener('click', () => {
-        document.querySelectorAll('.map-tab').forEach(tab => {
-          tab.classList.remove('active')
-        })
+    function passCurrentTerritory() {
+      if (questionQueue.length === 0) return
 
-        button.classList.add('active')
+      clearHintAnimation()
 
-        showMap(button.dataset.map)
-      })
-    })
+      if (questionQueue.length > 1) {
+        const passedTerritory = questionQueue.shift()
+        questionQueue.push(passedTerritory)
+      }
 
-    // Affichage initial
-    showMap('metropole')
+      updateGameInterface()
+    }
+
+    passButton.addEventListener(
+      'click',
+      passCurrentTerritory
+    )
+
+    // ==============================
+    // AFFICHAGE DE LA CARTE
+    // ==============================
+
+    createMap(
+      container,
+      {
+        type: 'FeatureCollection',
+        features: allTerritories
+      },
+      {
+        interactive: true,
+        zoomable: true,
+        worldGeoJSON,
+
+        featureFill: getTerritoryFill,
+
+        onFeatureClick: handleTerritoryClick,
+
+        // La carte sait désormais quels territoires
+        // ont déjà été validés par le joueur.
+        isFeatureFound: isTerritoryFound,
+
+        initialFocusGeoJSON: metropolitanDepartments,
+
+        revealedGeoJSON: {
+          type: 'FeatureCollection',
+          features: allTerritories
+        }
+      }
+    )
+
+    // ==============================
+    // RÉCUPÉRATION DU SVG
+    // ==============================
+
+    mapSvg = d3.select(container).select('svg')
+
+    updateGameInterface()
+    refreshMapColors()
+
+    // ==============================
+    // DIAGNOSTIC DES DONNÉES
+    // ==============================
 
     console.log('GeoQuiz – Données chargées')
-    console.log('Territoires :', territories.features.length)
-    console.log('Départements :', departments.features.length)
+
+    console.log(
+      'Total des territoires français :',
+      territories.features.length
+    )
+
+    console.log(
+      'Départements français :',
+      departments.features.length
+    )
+
+    console.log(
+      'Départements métropolitains :',
+      metropolitanDepartments.features.length
+    )
+
     console.log('DROM :', drom.features.length)
     console.log('COM :', com.features.length)
-    console.log('Autres territoires :', otherTerritories.features.length)
+
+    console.log(
+      'Autres territoires :',
+      otherTerritories.features.length
+    )
+
+    console.log(
+      'Territoires dans le jeu :',
+      totalTerritories
+    )
 
   } catch (error) {
     console.error('Erreur GeoQuiz :', error)

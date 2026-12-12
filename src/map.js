@@ -7,6 +7,11 @@ import * as d3 from 'd3'
 
 let mapInstanceCounter = 0
 
+const OVERSEAS_CODES = new Set([
+  '971', '972', '973', '974', '975', '976',
+  '977', '978', '984', '986', '987', '988', '989'
+])
+
 export function createMap(container, geojson, options = {}) {
   const {
     interactive = false,
@@ -14,10 +19,13 @@ export function createMap(container, geojson, options = {}) {
     projectionType = 'mercator',
     featureFill = null,
     onFeatureHover = null,
+    onFeatureClick = null,
+    isFeatureFound = () => false,
     paddingX = 45,
     paddingY = 35,
     worldGeoJSON = null,
-    revealedGeoJSON = null
+    revealedGeoJSON = null,
+    initialFocusGeoJSON = null
   } = options
 
   const width = 900
@@ -25,7 +33,7 @@ export function createMap(container, geojson, options = {}) {
 
   const isFrenchPolynesia =
     geojson.features.length === 1 &&
-    geojson.features[0].properties.code === '987'
+    String(geojson.features[0].properties.code) === '987'
 
   const baseFill = isFrenchPolynesia
     ? 'var(--map-island-fill)'
@@ -76,28 +84,6 @@ export function createMap(container, geojson, options = {}) {
 
   const path = d3.geoPath().projection(projection)
 
-  if (worldGeoJSON) {
-    const areas = worldGeoJSON.features.map(feature =>
-      d3.geoArea(feature)
-    )
-
-    console.log(
-      'SURFACE DU PREMIER TERRITOIRE :',
-      areas[0]
-    )
-
-    console.log(
-      'TERRITOIRES AVEC SURFACE SUPÉRIEURE À 2π :',
-      areas.filter(area => area > 2 * Math.PI).length
-    )
-
-    console.log(
-      'SURFACE MIN / MAX :',
-      Math.min(...areas),
-      Math.max(...areas)
-    )
-  }
-
   // ==============================
   // GROUPE COMMUN DES CARTES
   // ==============================
@@ -122,8 +108,8 @@ export function createMap(container, geojson, options = {}) {
       .data(worldGeoJSON.features)
       .join('path')
       .attr('d', path)
-      .attr('fill', '#b9b5aa')
-      .attr('stroke', '#77766f')
+      .attr('fill', 'var(--map-world-fill)')
+      .attr('stroke', 'var(--map-world-stroke)')
       .attr('stroke-width', 0.65)
       .attr('stroke-opacity', 1)
       .attr('stroke-linejoin', 'round')
@@ -135,8 +121,8 @@ export function createMap(container, geojson, options = {}) {
   // ==============================
 
   if (worldGeoJSON) {
-    const fogOpacity = 0.10
     const fogColor = 'var(--map-fog-fill)'
+    const fogTextureColor = 'var(--map-fog-texture)'
 
     const fogMaskId = `geoquiz-fog-mask-${++mapInstanceCounter}`
     const fogPatternId = `geoquiz-fog-pattern-${mapInstanceCounter}`
@@ -150,7 +136,6 @@ export function createMap(container, geojson, options = {}) {
 
     const defs = svg.append('defs')
 
-    // Masque : blanc = brouillard visible, noir = zone révélée
     const fogMask = defs
       .append('mask')
       .attr('id', fogMaskId)
@@ -170,22 +155,23 @@ export function createMap(container, geojson, options = {}) {
       .attr('height', fogBounds.height)
       .attr('fill', 'white')
 
-    // Zones révélées
+    const allFrenchFeatures = revealedGeoJSON
+      ? revealedGeoJSON.features
+      : geojson.features
+
     fogRevealLayer = fogMask
       .append('g')
       .attr('class', 'fog-revealed-areas')
 
-    if (revealedGeoJSON) {
-      fogRevealLayer
-        .selectAll('path')
-        .data(revealedGeoJSON.features)
-        .join('path')
-        .attr('d', path)
-        .attr('fill', 'black')
-        .attr('stroke', 'none')
-    }
+    fogRevealLayer
+      .selectAll('path')
+      .data(allFrenchFeatures)
+      .join('path')
+      .attr('d', path)
+      .attr('fill', 'black')
+      .attr('stroke', 'none')
 
-    // Motif discret du brouillard
+    // Texture du brouillard
     const fogPattern = defs
       .append('pattern')
       .attr('id', fogPatternId)
@@ -197,7 +183,7 @@ export function createMap(container, geojson, options = {}) {
       .append('path')
       .attr('d', 'M-10,25 L25,-10 M0,90 L90,0 M65,100 L100,65')
       .attr('fill', 'none')
-      .attr('stroke', '#e4e5e3')
+      .attr('stroke', fogTextureColor)
       .attr('stroke-width', 1)
       .attr('opacity', 0.16)
 
@@ -206,7 +192,7 @@ export function createMap(container, geojson, options = {}) {
       .attr('cx', 18)
       .attr('cy', 19)
       .attr('r', 1.2)
-      .attr('fill', '#f0f0ed')
+      .attr('fill', fogTextureColor)
       .attr('opacity', 0.22)
 
     fogPattern
@@ -214,7 +200,7 @@ export function createMap(container, geojson, options = {}) {
       .attr('cx', 65)
       .attr('cy', 57)
       .attr('r', 1)
-      .attr('fill', '#f0f0ed')
+      .attr('fill', fogTextureColor)
       .attr('opacity', 0.18)
 
     // Voile principal
@@ -226,7 +212,7 @@ export function createMap(container, geojson, options = {}) {
       .attr('width', fogBounds.width)
       .attr('height', fogBounds.height)
       .attr('fill', fogColor)
-      .attr('fill-opacity', fogOpacity)
+      .attr('fill-opacity', 'var(--map-fog-opacity)')
       .attr('mask', `url(#${fogMaskId})`)
       .attr('pointer-events', 'none')
 
@@ -239,7 +225,7 @@ export function createMap(container, geojson, options = {}) {
       .attr('width', fogBounds.width)
       .attr('height', fogBounds.height)
       .attr('fill', `url(#${fogPatternId})`)
-      .attr('opacity', 0.12)
+      .attr('opacity', 'var(--map-fog-texture-opacity)')
       .attr('mask', `url(#${fogMaskId})`)
       .attr('pointer-events', 'none')
 
@@ -247,144 +233,229 @@ export function createMap(container, geojson, options = {}) {
     // TERRITOIRES FRANÇAIS SUPPLÉMENTAIRES
     // ==============================
 
-    if (revealedGeoJSON) {
-      const currentCodes = new Set(
-        geojson.features.map(feature => feature.properties.code)
+    const currentCodes = new Set(
+      geojson.features.map(feature =>
+        String(feature.properties.code)
       )
+    )
 
-      const additionalTerritories = revealedGeoJSON.features.filter(
-        feature => !currentCodes.has(feature.properties.code)
-      )
+    const additionalTerritories = allFrenchFeatures.filter(
+      feature =>
+        !currentCodes.has(String(feature.properties.code))
+    )
 
-      revealedTerritoriesLayer = svg
-        .append('g')
-        .attr('class', 'revealed-territories')
-        .attr('pointer-events', 'none')
+    revealedTerritoriesLayer = svg
+      .append('g')
+      .attr('class', 'revealed-territories')
+      .attr('pointer-events', 'none')
 
-      revealedTerritoriesLayer
-        .selectAll('path')
-        .data(additionalTerritories)
-        .join('path')
-        .attr('d', path)
-        .attr('fill', 'var(--map-department-fill)')
-        .attr('stroke', 'var(--map-department-stroke)')
-        .attr('stroke-width', getStrokeWidth(0.6))
+    revealedTerritoriesLayer
+      .selectAll('path')
+      .data(additionalTerritories)
+      .join('path')
+      .attr('d', path)
+      .attr('fill', 'var(--map-department-fill)')
+      .attr('stroke', 'var(--map-department-stroke)')
+      .attr('stroke-width', getStrokeWidth(0.6))
 
-      // Marqueurs des petits territoires et archipels
-      const forcedMarkers = {
-        '973': 1,
-        '984': 2,
-        '986': 2,
-        '988': 1
+    // ==============================
+    // MARQUEURS DES TERRITOIRES ULTRAMARINS
+    // ==============================
+
+    const markerSource = allFrenchFeatures.filter(feature =>
+      OVERSEAS_CODES.has(String(feature.properties.code))
+    )
+
+    const forcedMarkers = {
+      '973': 1,
+      '984': 2,
+      '986': 2,
+      '988': 1
+    }
+
+    const markerData = []
+
+    markerSource.forEach(feature => {
+      const code = String(feature.properties.code)
+
+      if (!feature.geometry) return
+
+      let islands = []
+
+      if (feature.geometry.type === 'MultiPolygon') {
+        islands = feature.geometry.coordinates.map(coordinates => ({
+          type: 'Feature',
+          properties: feature.properties,
+          geometry: {
+            type: 'Polygon',
+            coordinates
+          }
+        }))
+      } else if (feature.geometry.type === 'Polygon') {
+        islands = [feature]
       }
 
-      const markerData = []
+      if (islands.length === 0) return
 
-      additionalTerritories.forEach(feature => {
-        const code = String(feature.properties.code)
-        const forcedCount = forcedMarkers[code] || 0
+      islands.sort((a, b) => path.area(b) - path.area(a))
 
-        let islands = []
+      const forcedCount = forcedMarkers[code] || 0
 
-        if (feature.geometry.type === 'MultiPolygon') {
-          islands = feature.geometry.coordinates.map(coordinates => ({
-            type: 'Feature',
-            properties: feature.properties,
-            geometry: {
-              type: 'Polygon',
-              coordinates
-            }
-          }))
-        } else if (feature.geometry.type === 'Polygon') {
-          islands = [feature]
+      const count = forcedCount > 0
+        ? Math.min(forcedCount, islands.length)
+        : path.area(feature) < 4
+          ? 1
+          : 0
+
+      islands.slice(0, count).forEach(island => {
+        const point = path.centroid(island)
+
+        if (
+          Number.isFinite(point[0]) &&
+          Number.isFinite(point[1])
+        ) {
+          markerData.push({ code, point })
         }
+      })
+    })
 
-        islands.sort((a, b) => path.area(b) - path.area(a))
+    // Marqueur supplémentaire sur l'archipel Crozet
+    const crozetPoint = projection([51.7, -46.4])
 
-        const count = forcedCount > 0
-          ? Math.min(forcedCount, islands.length)
-          : path.area(feature) < 4
-            ? Math.min(1, islands.length)
-            : 0
+    if (
+      crozetPoint &&
+      Number.isFinite(crozetPoint[0]) &&
+      Number.isFinite(crozetPoint[1])
+    ) {
+      markerData.push({
+        code: '984',
+        point: crozetPoint
+      })
+    }
 
-        islands.slice(0, count).forEach(island => {
-          const point = path.centroid(island)
+    const featuresByCode = new Map(
+      allFrenchFeatures.map(feature => [
+        String(feature.properties.code),
+        feature
+      ])
+    )
 
-          if (
-            Number.isFinite(point[0]) &&
-            Number.isFinite(point[1])
-          ) {
-            markerData.push({
-              code,
-              point
-            })
+    revealedMarkersLayer = svg
+      .append('g')
+      .attr('class', 'revealed-territory-markers')
+      .attr('pointer-events', 'all')
+
+    // Halo extérieur
+    revealedMarkersLayer
+      .selectAll('.marker-halo')
+      .data(markerData)
+      .join('circle')
+      .attr('class', 'marker-halo')
+      .attr('cx', item => item.point[0])
+      .attr('cy', item => item.point[1])
+      .attr('r', 8.5)
+      .attr('fill', 'none')
+      .attr('stroke', '#ffdf45')
+      .attr('stroke-width', 3)
+      .attr('opacity', 0)
+      .attr('pointer-events', 'none')
+
+    // Halo intérieur
+    revealedMarkersLayer
+      .selectAll('.marker-glow')
+      .data(markerData)
+      .join('circle')
+      .attr('class', 'marker-glow')
+      .attr('cx', item => item.point[0])
+      .attr('cy', item => item.point[1])
+      .attr('r', 6)
+      .attr('fill', 'none')
+      .attr('stroke', '#ffdf45')
+      .attr('stroke-width', 2)
+      .attr('opacity', 0)
+      .attr('pointer-events', 'none')
+
+    // Cercles principaux
+    const markerCores = revealedMarkersLayer
+      .selectAll('.marker-core')
+      .data(markerData)
+      .join('circle')
+      .attr('class', 'marker-core')
+      .attr('cx', item => item.point[0])
+      .attr('cy', item => item.point[1])
+      .attr('r', 4.5)
+      .attr('fill', 'var(--map-department-fill)')
+      .attr('stroke', '#ffffff')
+      .attr('stroke-width', 1.2)
+      .style('cursor', 'pointer')
+
+    // ==============================
+    // ILLUMINATION DES MARQUEURS
+    // ==============================
+
+    function highlightMarkers(code, active) {
+      if (active && isFeatureFound(code)) return
+
+      const matchingMarkers = revealedMarkersLayer
+        .selectAll('circle')
+        .filter(item => item.code === code)
+
+      matchingMarkers
+        .filter('.marker-halo')
+        .interrupt()
+        .transition()
+        .duration(160)
+        .attr('opacity', active ? 0.18 : 0)
+
+      matchingMarkers
+        .filter('.marker-glow')
+        .interrupt()
+        .transition()
+        .duration(160)
+        .attr('opacity', active ? 0.35 : 0)
+
+      matchingMarkers
+        .filter('.marker-core')
+        .interrupt()
+        .transition()
+        .duration(160)
+        .attr('stroke', active ? '#ffe45c' : '#ffffff')
+        .attr(
+          'stroke-width',
+          (active ? 2 : 1.2) / currentZoomScale
+        )
+    }
+
+    markerCores
+      .on('pointerenter', function (event, item) {
+        if (isFeatureFound(item.code)) return
+        highlightMarkers(item.code, true)
+      })
+      .on('pointerleave', function (event, item) {
+        highlightMarkers(item.code, false)
+      })
+      .on('click', function (event, item) {
+        const feature = featuresByCode.get(item.code)
+
+        if (feature && onFeatureClick) {
+          event.stopPropagation()
+          onFeatureClick(feature)
+
+          if (isFeatureFound(item.code)) {
+            highlightMarkers(item.code, false)
           }
-        })
+        }
       })
 
-      // Marqueur supplémentaire sur l'archipel Crozet
-      const crozetPoint = path.projection()([51.7, -46.4])
-
-      if (
-        crozetPoint &&
-        Number.isFinite(crozetPoint[0]) &&
-        Number.isFinite(crozetPoint[1])
-      ) {
-        markerData.push({
-          code: '984',
-          point: crozetPoint
-        })
-      }
-
-      revealedMarkersLayer = svg
-        .append('g')
-        .attr('class', 'revealed-territory-markers')
-        .attr('pointer-events', 'none')
-
-      // Cercles pour les autres territoires
-      // Les TAAF et Wallis-et-Futuna sont exclus
-      revealedMarkersLayer
-        .selectAll('circle')
-        .data(
-          markerData.filter(
-            item => item.code !== '984' && item.code !== '986'
-          )
-        )
-        .join('circle')
-        .attr('cx', item => item.point[0])
-        .attr('cy', item => item.point[1])
-        .attr('r', 4.5)
-        .attr('fill', 'var(--map-department-fill)')
-        .attr('stroke', '#ffffff')
-        .attr('stroke-width', 1.2)
-
-      // Losanges pour les TAAF
-      // Carrés pour Wallis-et-Futuna
-      revealedMarkersLayer
-        .selectAll('rect')
-        .data(
-          markerData.filter(
-            item => item.code === '984' || item.code === '986'
-          )
-        )
-        .join('rect')
-        .attr('x', item => item.point[0] - 4)
-        .attr('y', item => item.point[1] - 4)
-        .attr('width', 8)
-        .attr('height', 8)
-        .attr('transform', item =>
-          item.code === '984'
-            ? `rotate(45 ${item.point[0]} ${item.point[1]})`
-            : null
-        )
-        .attr('fill', 'var(--map-department-fill)')
-        .attr('stroke', '#ffffff')
-        .attr('stroke-width', 1.2)
-    }
+    console.log('Marqueurs ultramarins créés :', markerData.length)
+    console.log(
+      'Codes disposant de marqueurs :',
+      [...new Set(markerData.map(item => item.code))]
+    )
   }
 
   // ==============================
-  // COUCHE DES DÉPARTEMENTS
+  // COUCHE DES TERRITOIRES INTERACTIFS
   // ==============================
 
   const paths = mapLayer
@@ -400,15 +471,17 @@ export function createMap(container, geojson, options = {}) {
     .attr('stroke', baseStroke)
     .attr('stroke-width', getStrokeWidth(0.6))
 
-  console.log(
-    'CHEMINS MONDE :',
-    mapLayer.selectAll('.world-map path').size()
-  )
+  // ==============================
+  // CLIC SUR UN TERRITOIRE
+  // ==============================
 
-  console.log(
-    'PREMIER CHEMIN SVG :',
-    mapLayer.select('.world-map path').attr('d')?.slice(0, 200)
-  )
+  if (onFeatureClick) {
+    paths
+      .style('cursor', 'pointer')
+      .on('click', function (event, feature) {
+        onFeatureClick(feature)
+      })
+  }
 
   // ==============================
   // SURVOL DES TERRITOIRES
@@ -424,8 +497,11 @@ export function createMap(container, geojson, options = {}) {
         .attr('stroke-width', getStrokeWidth(0.6))
     }
 
-    function highlight(featureElement) {
+    function highlight(featureElement, feature) {
       resetHighlights()
+
+      // Un territoire validé conserve sa couleur verte.
+      if (isFeatureFound(feature.properties.code)) return
 
       d3.select(featureElement)
         .raise()
@@ -434,15 +510,46 @@ export function createMap(container, geojson, options = {}) {
         .attr('stroke-width', getStrokeWidth(0.8))
     }
 
+    // Survol d'un département
     paths
       .on('pointerenter', function (event, feature) {
-        highlight(this)
+        highlight(this, feature)
 
-        if (onFeatureHover) {
+        if (
+          onFeatureHover &&
+          !isFeatureFound(feature.properties.code)
+        ) {
           onFeatureHover(feature.properties.nom)
         }
       })
       .on('pointerleave', function () {
+        resetHighlights()
+
+        if (onFeatureHover) {
+          onFeatureHover(null)
+        }
+      })
+
+    // Nettoyage global du survol :
+    // si la souris n'est plus sur un département,
+    // on rétablit immédiatement les couleurs normales.
+    svg
+      .on('pointermove.hover-cleanup', function (event) {
+        const target = event.target
+
+        const isOverDepartment =
+          target instanceof Element &&
+          target.matches('.departments path')
+
+        if (!isOverDepartment) {
+          resetHighlights()
+
+          if (onFeatureHover) {
+            onFeatureHover(null)
+          }
+        }
+      })
+      .on('pointerleave.hover-cleanup', function () {
         resetHighlights()
 
         if (onFeatureHover) {
@@ -459,12 +566,12 @@ export function createMap(container, geojson, options = {}) {
     let initialScale = 1
     let initialTransform = d3.zoomIdentity
 
-    // Cadrage initial sur la France
     if (worldGeoJSON) {
-      const bounds = path.bounds(geojson)
+      const focusGeoJSON = initialFocusGeoJSON || geojson
+      const bounds = path.bounds(focusGeoJSON)
 
-      const franceWidth = bounds[1][0] - bounds[0][0]
-      const franceHeight = bounds[1][1] - bounds[0][1]
+      const focusWidth = bounds[1][0] - bounds[0][0]
+      const focusHeight = bounds[1][1] - bounds[0][1]
 
       const centerX = (bounds[0][0] + bounds[1][0]) / 2
       const centerY = (bounds[0][1] + bounds[1][1]) / 2
@@ -473,8 +580,8 @@ export function createMap(container, geojson, options = {}) {
       const availableHeight = height - paddingY * 2
 
       initialScale = Math.min(
-        availableWidth / franceWidth,
-        availableHeight / franceHeight
+        availableWidth / focusWidth,
+        availableHeight / focusHeight
       ) * 0.9
 
       initialTransform = d3.zoomIdentity
@@ -485,7 +592,6 @@ export function createMap(container, geojson, options = {}) {
         .scale(initialScale)
     }
 
-    // Limites géographiques du monde
     const worldBounds = worldGeoJSON
       ? path.bounds(worldGeoJSON)
       : null
@@ -516,7 +622,6 @@ export function createMap(container, geojson, options = {}) {
         return true
       })
 
-      // Empêcher la carte de sortir du cadre
       .constrain(transform => {
         if (!worldBounds) return transform
 
@@ -564,7 +669,6 @@ export function createMap(container, geojson, options = {}) {
           .scale(k)
       })
 
-      // Mise à jour pendant le zoom
       .on('zoom', event => {
         currentZoomScale = event.transform.k
 
@@ -585,29 +689,22 @@ export function createMap(container, geojson, options = {}) {
           revealedMarkersLayer
             .attr('transform', event.transform)
 
-          // Taille constante des cercles
+          const markerRadius = 4.5 / currentZoomScale
+
           revealedMarkersLayer
-            .selectAll('circle')
-            .attr('r', 4.5 / currentZoomScale)
+            .selectAll('.marker-core')
+            .attr('r', markerRadius)
             .attr('stroke-width', 1.2 / currentZoomScale)
 
-          // Taille constante des losanges et des carrés
           revealedMarkersLayer
-            .selectAll('rect')
-            .attr('x', item =>
-              item.point[0] - 4 / currentZoomScale
-            )
-            .attr('y', item =>
-              item.point[1] - 4 / currentZoomScale
-            )
-            .attr('width', 8 / currentZoomScale)
-            .attr('height', 8 / currentZoomScale)
-            .attr('transform', item =>
-              item.code === '984'
-                ? `rotate(45 ${item.point[0]} ${item.point[1]})`
-                : null
-            )
-            .attr('stroke-width', 1.2 / currentZoomScale)
+            .selectAll('.marker-glow')
+            .attr('r', markerRadius * 1.35)
+            .attr('stroke-width', 2 / currentZoomScale)
+
+          revealedMarkersLayer
+            .selectAll('.marker-halo')
+            .attr('r', markerRadius * 1.9)
+            .attr('stroke-width', 3 / currentZoomScale)
         }
 
         paths.attr(
@@ -641,12 +738,9 @@ export function createMap(container, geojson, options = {}) {
         }
       })
 
-    // Activation du zoom
     svg
       .call(zoom)
       .on('dblclick.zoom', null)
-
-      // Zoom ciblé à la souris, dézoom centré
       .on('wheel.zoom', function (event) {
         event.preventDefault()
 
@@ -694,7 +788,6 @@ export function createMap(container, geojson, options = {}) {
         )
       })
 
-    // Cadrage initial
     if (worldGeoJSON) {
       svg.call(zoom.transform, initialTransform)
     }
