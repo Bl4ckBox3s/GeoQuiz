@@ -5,67 +5,86 @@
    1. VARIABLES ET THÈMES
 ============================== */
 
+
 :root {
   font-family: 'DM Sans', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   color-scheme: light;
 
-  --page-bg: #f3f3ef;
-  --surface: #ffffff;
-  --surface-soft: #f5f6f1;
-  --map-bg: #e8eee8;
-  --border: #dfe6dc;
-  --border-soft: #e8e8e2;
+  --page-bg: #f0eee7;
+  --surface: #faf9f5;
+  --surface-soft: #eeece4;
+  --map-bg: #9cabad;
+  --border: #c9c5b8;
+  --border-soft: #dedace;
 
-  --text: #29352f;
-  --text-secondary: #64746b;
-  --muted: #879087;
+  --text: #29332f;
+  --text-secondary: #647069;
+  --muted: #85877f;
 
-  --accent: #315e4b;
-  --accent-hover: #719987;
-  --accent-soft: #e8eee8;
+  --accent: #53677b;
+  --accent-hover: #71889b;
+  --accent-soft: #e2e7e8;
 
-  --popup-bg: rgba(255,255,255,0.96);
-  --popup-text: #315e4b;
-  --popup-label-bg: rgba(243,246,241,0.8);
+  --popup-bg: rgba(250, 249, 245, 0.96);
+  --popup-text: #3b536b;
+  --popup-label-bg: rgba(230, 229, 220, 0.85);
 
-  --shadow: 0 8px 24px rgba(41,53,47,0.12);
+  --shadow: 0 8px 24px rgba(30, 39, 39, 0.18);
 
-  --map-department-fill: #c4d9ce;
-  --map-department-stroke: #ffffff;
-  --map-hover-fill: #719987;
-  --map-hover-stroke: #315e4b;
+  /* Carte */
+  --map-department-fill: #1769D2;
+  --map-department-stroke: transparent;
+  --map-island-fill: #1769D2;
+  --map-island-stroke: transparent;
+  --map-island-marker: #f0d48a;
+
+  --map-hover-fill: #31a8e8;
+  --map-hover-stroke: #f4d36f;
+
+  --map-world-fill: #cfc6b4;
+  --map-world-stroke: #8c877a;
+  --map-fog-fill: #777d81;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --page-bg: #101512;
-  --surface: #171e1a;
-  --surface-soft: #1d2721;
-  --map-bg: #141c17;
-  --border: #303e34;
-  --border-soft: #29352e;
+  --page-bg: #171d20;
+  --surface: #222a2c;
+  --surface-soft: #2b3436;
+  --map-bg: #34464b;
+  --border: #465255;
+  --border-soft: #394447;
 
-  --text: #e5e9e5;
-  --text-secondary: #b7c3b9;
-  --muted: #89978d;
+  --text: #e5e7e1;
+  --text-secondary: #b7c0ba;
+  --muted: #929b96;
 
-  --accent: #456b50;
-  --accent-hover: #71977a;
-  --accent-soft: #26372c;
+  --accent: #75899a;
+  --accent-hover: #9aabba;
+  --accent-soft: #354448;
 
-  --popup-bg: rgba(48, 65, 54, 0.65);
-  --popup-text: #b5d4bd;
-  --popup-label-bg: #26372c;
+  --popup-bg: rgba(34, 42, 44, 0.96);
+  --popup-text: #c2d0d9;
+  --popup-label-bg: rgba(51, 63, 65, 0.9);
 
-  --shadow: 0 10px 30px rgba(0,0,0,0.45);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 
-  --map-department-fill: #456b50;
-  --map-department-stroke: #17231b;
-  --map-hover-fill: #71977a;
-  --map-hover-stroke: #c4dfca;
+  /* Carte */
+  --map-department-fill: #1769D2;
+  --map-department-stroke: transparent;
+  --map-island-fill: #1769D2;
+  --map-island-stroke: transparent;
+  --map-island-marker: #f0d48a;
+
+  --map-hover-fill: #31a8e8;
+  --map-hover-stroke: #f4d36f;
+
+  --map-world-fill: #59615e;
+  --map-world-stroke: #78817b;
+  --map-fog-fill: #777d81;
 }
 
 /* ==============================
@@ -175,11 +194,27 @@ button {
 ============================== */
 
 .layout {
+  position: relative;
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
 
   height: calc(100vh - 56px);
   min-height: 0;
+
+  transition: grid-template-columns 0.3s ease;
+}
+
+/* Barre latérale repliée */
+.layout.sidebar-collapsed {
+  grid-template-columns: 0 minmax(0, 1fr);
+}
+
+.layout.sidebar-collapsed .sidebar {
+  padding-left: 0;
+  padding-right: 0;
+  border-right: none;
+  opacity: 0;
+  visibility: hidden;
 }
 
 .map-section {
@@ -587,13 +622,28 @@ h1 {
   letter-spacing: 1px;
 }
 
+
 /* ==============================
-   11. COULEURS DE LA CARTE
+   11. STYLE CARTOGRAPHIQUE
 ============================== */
+
+.world-map path {
+  stroke-linejoin: round;
+}
+
+.world-fog-overlay {
+  pointer-events: none;
+}
+
+.world-fog-texture {
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
 
 .departments path {
   fill: var(--map-department-fill);
   stroke: var(--map-department-stroke);
+  stroke: #202820;
 }
 
 .departments path:hover {
@@ -601,8 +651,15 @@ h1 {
   stroke: var(--map-hover-stroke);
 }
 
+.revealed-territories path {
+  fill: var(--map-department-fill);
+  stroke: var(--map-department-stroke);
+}
+
 .island-markers circle {
-  fill: var(--accent);
+  fill: var(--map-island-marker);
+  stroke: #34434c;
+  stroke-width: 0.7;
 }
 
 /* ==============================
@@ -630,6 +687,10 @@ h1 {
 @media (max-width: 800px) {
   body {
     overflow: auto;
+  }
+
+  .sidebar-toggle {
+    display: none;
   }
 
   .layout {
@@ -694,4 +755,58 @@ h1 {
   .map-tabs {
     margin-bottom: 7px;
   }
+}
+
+/* Navigation sur la carte */
+#france-map svg {
+  cursor: grab;
+  touch-action: none;
+}
+
+#france-map svg:active {
+  cursor: grabbing;
+}
+
+/* ==============================
+   BOUTON BARRE LATÉRALE
+============================== */
+
+.sidebar-toggle {
+  position: absolute;
+  z-index: 10;
+
+  left: 290px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+
+  width: 25px;
+  height: 48px;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--surface);
+  color: var(--text-secondary);
+
+  border: 1px solid var(--border);
+  border-radius: 0 8px 8px 0;
+
+  font-size: 22px;
+  cursor: pointer;
+
+  box-shadow: var(--shadow);
+
+  transition:
+    left 0.3s ease,
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.layout.sidebar-collapsed .sidebar-toggle {
+  left: 8px;
+}
+
+.sidebar-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
