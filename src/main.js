@@ -28,6 +28,16 @@ const appState = {
   game: null
 }
 
+function readLaunchConfig() {
+  try {
+    const raw = sessionStorage.getItem('geoquiz-sandbox-config')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+const launchConfig = readLaunchConfig()
+
 const app = document.querySelector('#app')
 
 // ============================================
@@ -764,13 +774,41 @@ function startFranceGame() {
   }
 
   const allTerritories = [
-    ...departments.features,
+  ...departments.features,
+  ...com.features,
+  ...otherTerritories.features
+  ]
+  let selectedTerritories = allTerritories
+
+if (launchConfig?.scope === 'metropole') {
+  selectedTerritories = metropolitanDepartments.features
+} else if (launchConfig?.scope === 'drom') {
+  selectedTerritories = drom.features
+} else if (launchConfig?.scope === 'com') {
+  selectedTerritories = com.features
+} else if (launchConfig?.scope === 'other') {
+  selectedTerritories = otherTerritories.features
+} else if (launchConfig?.scope === 'overseas') {
+  selectedTerritories = [
+    ...drom.features,
     ...com.features,
     ...otherTerritories.features
   ]
+}
+
+if (launchConfig?.quantity !== 'all') {
+  const requested = launchConfig?.quantity === 'custom'
+    ? Number(launchConfig.customQuantity) || 1
+    : Number(launchConfig?.quantity) || allTerritories.length
+  selectedTerritories = selectedTerritories.slice(0, Math.max(1, requested))
+}
+
+const orderedTerritories = launchConfig?.randomOrder === false
+  ? [...selectedTerritories]
+  : shuffleArray(selectedTerritories)
 
   const game = {
-    questionQueue: shuffleArray(allTerritories),
+    questionQueue: orderedTerritories,
     foundCodes: new Set(),
     attemptsByCode: new Map(),
     score: 0,
@@ -786,6 +824,8 @@ function startFranceGame() {
     mapSvg: null
   }
 
+  const totalTerritories = game.questionQueue.length
+
   appState.game = game
 
   const container = document.querySelector('#france-map')
@@ -795,6 +835,7 @@ function startFranceGame() {
   const progressFill = document.querySelector('#progress-fill')
   const progressTrack = document.querySelector('#progress-track')
   const hintButton = document.querySelector('#hint-button')
+  if (launchConfig?.hintsEnabled === false) hintButton.hidden = true
   const passButton = document.querySelector('#pass-button')
   const scoreDisplay = document.querySelector('#game-score')
   const timerDisplay = document.querySelector('#game-timer')
@@ -803,7 +844,7 @@ function startFranceGame() {
   const regionToggle = document.querySelector('#region-borders-toggle')
   const viewLabel = document.querySelector('#map-view-label')
 
-  const totalTerritories = game.questionQueue.length
+  const gameTerritories = selectedTerritories
 
   // ------------------------------------------
   // TERRITOIRE ACTUEL
@@ -949,7 +990,7 @@ function startFranceGame() {
     function renderFoundList() {
     foundList.replaceChildren()
 
-    const found = allTerritories
+    const found = gameTerritories
       .filter(feature =>
         game.foundCodes.has(String(feature.properties.code))
       )
@@ -1121,6 +1162,7 @@ function startFranceGame() {
 
   hintButton.addEventListener('click', showHint)
   passButton.addEventListener('click', passCurrentTerritory)
+  
 
   // ------------------------------------------
   // CARTE
@@ -1128,7 +1170,7 @@ function startFranceGame() {
 
   createMap(
     container,
-    collection(allTerritories),
+    collection(gameTerritories),
     {
       interactive: true,
       zoomable: true,
@@ -1137,8 +1179,8 @@ function startFranceGame() {
       onFeatureClick: handleTerritoryClick,
       isFeatureFound: isTerritoryFound,
       initialFocusGeoJSON: metropolitanDepartments,
-      revealedGeoJSON: collection(allTerritories),
-      regionBoundaries: false
+      revealedGeoJSON: collection(gameTerritories),
+      regionBoundaries: Boolean(launchConfig?.regionBoundaries)
     }
   )
 
