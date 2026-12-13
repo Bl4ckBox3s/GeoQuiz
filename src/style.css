@@ -11,14 +11,14 @@
   text-rendering: optimizeLegibility;
   color-scheme: light;
 
-  --page-bg: #f0eee7;
-  --surface: #faf9f5;
-  --surface-soft: #eeece4;
-  --surface-hover: #e7e5dc;
+  --page-bg: #eae8e0;
+  --surface: #f4f2eb;
+  --surface-soft: #e5e3da;
+  --surface-hover: #dedcd2;
 
-  --map-bg: #a9b5b3;
-  --border: #c9c5b8;
-  --border-soft: #dedace;
+  --map-bg: #a3afad;
+  --border: #bdb9ad;
+  --border-soft: #d3d0c4;
 
   --text: #29332f;
   --text-secondary: #647069;
@@ -1006,7 +1006,8 @@ input:focus-visible {
   overflow: hidden;
 
   border-radius: 10px;
-  background: var(--surface-soft);
+  background: #d4d2c8;
+  border: 1px solid #aaa79c;
 }
 
 #progress-fill {
@@ -1562,3 +1563,542 @@ input:focus-visible {
   color: inherit;
   cursor: pointer;
 }
+
+
+/* ============================================
+   GEOQUIZ — AJOUTS DU CAHIER DES CHARGES
+============================================ */
+
+.header-exit-button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c94b4b;
+  border-radius: 7px;
+  background: #c94b4b;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.header-exit-button[hidden] { display: none; }
+.header-exit-button:hover { background: #a93232; }
+
+.game-question { align-self: start; }
+.found-list {
+  max-height: 76px;
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow-y: auto;
+}
+.found-list-item {
+  padding: 3px 6px;
+  border: 1px solid rgba(54,162,105,.35);
+  border-radius: 5px;
+  background: rgba(54,162,105,.12);
+  color: var(--text);
+  font-size: 9px;
+  line-height: 1.35;
+}
+.game-stat {
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.finish-button {
+  min-height: 37px;
+  padding: 0 11px;
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.finish-button:hover { filter: brightness(.92); }
+.finish-button:disabled { opacity: .5; cursor: default; }
+
+.map-view-controls {
+  position: absolute;
+  z-index: 15;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+.map-view-controls button {
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+.map-view-controls button:hover { background: var(--accent-soft); }
+ .sidebar-map-options {
+  margin-top: 20px;
+  padding: 12px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.sidebar-map-options[hidden] { display: none; }
+.sidebar-map-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sidebar-map-options input { accent-color: var(--accent); }
+.region-boundaries { pointer-events: none; }
+
+.game-results-overlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20,25,24,.42);
+  backdrop-filter: blur(3px);
+}
+.game-results-overlay[hidden] { display: none; }
+.game-results-card {
+  width: min(460px, 100%);
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-strong);
+  text-align: center;
+}
+.game-results-card h2 {
+  margin: 8px 0 16px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 24px;
+}
+.results-score { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-bottom: 20px; }
+.results-score strong { font-family: 'Manrope', sans-serif; font-size: 46px; line-height: 1; }
+.results-score span { color: var(--muted); font-size: 12px; }
+.results-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; margin-bottom: 22px; }
+.results-grid div { padding: 12px 8px; border: 1px solid var(--border-soft); border-radius: 8px; background: var(--surface-soft); display: flex; flex-direction: column; gap: 5px; }
+.results-grid strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.results-grid span { color: var(--muted); font-size: 10px; }
+.game-results-card .primary-button { width: 100%; }
+
+@media (max-width: 1050px) {
+  .game-actions { flex-wrap: wrap; }
+  .game-bar { grid-template-columns: minmax(120px, .8fr) minmax(150px, 1.2fr) auto; }
+}
+@media (max-width: 800px) {
+  .map-view-controls { top: 8px; left: 8px; transform: none; }
+  .found-list { max-height: 58px; }
+}
+@media (max-width: 600px) {
+  .game-stat { padding: 6px; font-size: 10px; }
+  .finish-button { min-height: 35px; padding: 0 8px; }
+  .game-results-card { padding: 20px; }
+}
+
+.territory-code-label {
+  font-family: 'DM Sans', sans-serif;
+  user-select: none;
+}
+
+/* ============================================
+   NOUVELLE INTERFACE DE JEU
+============================================ */
+
+/* Barre supérieure : question | timer-progression-score | actions */
+
+.game-bar {
+  grid-template-columns: minmax(150px, 0.8fr) minmax(300px, 1.8fr) auto;
+  align-items: center;
+}
+
+.game-question {
+  grid-column: 1;
+}
+
+.game-progress {
+  grid-column: auto;
+  max-width: none;
+  min-width: 0;
+  width: 100%;
+}
+
+.game-progress-group .game-stat {
+  white-space: nowrap;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-actions {
+  grid-column: 3;
+  flex-wrap: nowrap;
+}
+
+/* Panneau des territoires trouvés dans la carte */
+
+.map-container {
+  position: relative;
+}
+
+.found-panel {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 16px;
+  width: 225px;
+  max-width: calc(100% - 32px);
+  max-height: min(230px, 32%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: rgba(248, 250, 248, 0.86);
+  color: var(--text-primary);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.09);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+:root[data-theme="dark"] .found-panel {
+  background: rgba(37, 47, 41, 0.88);
+}
+
+.found-panel-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.found-panel-header strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 20px;
+  background: rgba(54, 162, 105, 0.15);
+  color: #26915a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.found-list {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 4px 9px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.found-list-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 27px;
+  padding: 4px 2px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.found-list-item:last-child {
+  border-bottom: none;
+}
+
+.found-list-code {
+  flex-shrink: 0;
+  min-width: 25px;
+  color: #26915a;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.found-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Adaptation aux écrans plus étroits */
+
+@media (max-width: 1050px) {
+  .game-bar {
+    grid-template-columns: minmax(130px, 0.8fr) minmax(260px, 1.5fr) auto;
+    gap: 12px;
+  }
+
+  .game-progress-group {
+    gap: 10px;
+  }
+
+  .game-actions {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 800px) {
+  .game-bar {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .game-question,
+  .game-progress-group,
+  .game-actions {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+
+  .game-progress-group {
+    grid-template-columns: auto minmax(100px, 1fr) auto;
+  }
+
+  .game-actions {
+    justify-content: flex-end;
+  }
+
+  .found-panel {
+    top: 10px;
+    left: 10px;
+    width: 190px;
+    max-height: 27%;
+  }
+}
+
+@media (max-width: 600px) {
+  .found-panel {
+    width: 155px;
+    max-height: 24%;
+  }
+
+  .found-panel-header {
+    padding: 7px 8px;
+    font-size: 9px;
+  }
+
+  .found-list-item {
+    min-height: 24px;
+    font-size: 10px;
+  }
+}
+
+.game-progress-group {
+  width: 70%;
+  justify-self: center;
+}
+
+.found-panel {
+  max-height: min(460px, 64%);
+}
+
+.found-panel {
+  max-height: min(460px, 64%);
+}
+
+/* Liste des territoires trouvés */
+.found-list-item {
+  background: transparent !important;
+}
+
+/* Numéro dans son rond vert */
+.found-list-code {
+  color: #ffffff !important;
+}
+
+/* Barre de progression compacte et centrée */
+.game-progress-group {
+  display: grid;
+  grid-template-columns: auto minmax(200px, 340px) auto;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  justify-self: center;
+}
+
+.game-progress {
+  width: 100%;
+  min-width: 0;
+  justify-self: center;
+}
+
+
+/* ============================================
+   GEOQUIZ — AJUSTEMENT FINAL DE LA BARRE DE JEU
+============================================ */
+
+/* Question : espace suffisant pour les noms longs */
+.game-bar {
+  grid-template-columns:
+    minmax(290px, 1fr)
+    minmax(300px, 1.8fr)
+    auto;
+
+  gap: 18px;
+}
+
+.game-question {
+  width: 100%;
+  min-width: 290px;
+  max-width: none;
+  justify-self: start;
+}
+
+.game-question strong {
+  display: block;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+/* Progression */
+.game-progress-group {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(150px, 340px) auto;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.game-progress {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+/* Pastilles des territoires trouvés */
+.found-list-code {
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #26915a;
+  color: #ffffff !important;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* Couleurs du panneau : variables existantes */
+.found-panel {
+  border-color: var(--border-soft);
+  color: var(--text);
+}
+
+.found-panel-header {
+  border-bottom-color: var(--border-soft);
+}
+
+.found-list-item {
+  border-bottom-color: var(--border-soft);
+}
+
+/* Écrans intermédiaires */
+@media (max-width: 1050px) and (min-width: 801px) {
+  .game-bar {
+    grid-template-columns:
+      minmax(260px, 0.9fr)
+      minmax(230px, 1.4fr)
+      auto;
+    gap: 12px;
+  }
+
+  .game-question {
+    min-width: 260px;
+  }
+
+  .game-progress-group {
+    gap: 8px;
+  }
+}
+
+/* Tablettes et petits écrans */
+@media (max-width: 800px) {
+  .game-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-question {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .game-question strong {
+    white-space: nowrap;
+  }
+
+  .game-progress-group {
+    grid-column: 1;
+    grid-template-columns: auto minmax(100px, 1fr) auto;
+  }
+
+  .game-actions {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .game-question strong {
+    font-size: 15px;
+  }
+}
+
+#results-replay {
+  margin-bottom: 10px;
+}
+

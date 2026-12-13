@@ -16,8 +16,10 @@ import { createMap } from './map.js'
 // 1. ÉTAT GÉNÉRAL DE L'APPLICATION
 // ============================================
 
+const isTestMode = new URLSearchParams(window.location.search).get('test') === '1'
+
 const appState = {
-  view: 'home',
+  view: isTestMode ? 'game' : 'home',
   theme: localStorage.getItem('geoquiz-theme') === 'dark'
     ? 'dark'
     : 'light',
@@ -44,6 +46,7 @@ app.innerHTML = `
     </div>
 
     <div class="header-right">
+      <button class="header-exit-button" id="exit-game" type="button" aria-label="Quitter la partie" title="Quitter la partie" hidden>✕</button>
       <span class="header-status" id="header-status">
         EXPLORATION
       </span>
@@ -84,7 +87,7 @@ app.innerHTML = `
 
         <button
           class="nav-button"
-          data-view="france"
+          data-view="configuration"
           type="button"
         >
           <span class="nav-icon">🇫🇷</span>
@@ -112,6 +115,11 @@ app.innerHTML = `
         </button>
 
       </nav>
+
+      <div class="sidebar-map-options" id="sidebar-map-options" hidden>
+        <div class="nav-section-label">OPTIONS DE CARTE</div>
+        <label><input type="checkbox" id="region-borders-toggle"> Frontières des régions</label>
+      </div>
 
       <div class="sidebar-bottom">
         GEOQUIZ · VERSION 0.2
@@ -297,7 +305,7 @@ async function loadApplicationData() {
 // ============================================
 
 function navigateTo(view) {
-  if (view === 'france' && !appState.territories) return
+  if ((view === 'france' || view === 'configuration') && !appState.territories) return
 
   if (appState.game && view !== 'game') {
     destroyGame()
@@ -322,8 +330,8 @@ function updateNavigation() {
   document.querySelectorAll('.nav-button[data-view]').forEach(button => {
     const active =
       button.dataset.view === appState.view ||
-      (appState.view === 'configuration' && button.dataset.view === 'france') ||
-      (appState.view === 'game' && button.dataset.view === 'france')
+      (appState.view === 'france' && button.dataset.view === 'configuration') ||
+      (appState.view === 'game' && button.dataset.view === 'configuration')
 
     button.classList.toggle('active', active)
   })
@@ -361,6 +369,8 @@ function renderView() {
 // ============================================
 
 function renderHome() {
+  document.querySelector('#exit-game').hidden = true
+  document.querySelector('#sidebar-map-options').hidden = true
   headerTitle.textContent = 'ATLAS GÉOGRAPHIQUE'
   headerStatus.textContent = 'EXPLORATION'
 
@@ -418,7 +428,7 @@ function renderHome() {
   )
 
   document.querySelector('#home-start').addEventListener('click', () => {
-    navigateTo('france')
+    navigateTo('configuration')
   })
 }
 
@@ -427,6 +437,8 @@ function renderHome() {
 // ============================================
 
 function renderFranceSelection() {
+  document.querySelector('#exit-game').hidden = true
+  document.querySelector('#sidebar-map-options').hidden = true
   headerTitle.textContent = 'UNIVERS GÉOGRAPHIQUES'
   headerStatus.textContent = 'FRANCE'
 
@@ -502,6 +514,8 @@ function renderFranceSelection() {
 // ============================================
 
 function renderFranceConfiguration() {
+  document.querySelector('#exit-game').hidden = true
+  document.querySelector('#sidebar-map-options').hidden = true
   headerTitle.textContent = 'CONFIGURATION'
   headerStatus.textContent = 'FRANCE'
 
@@ -565,7 +579,7 @@ function renderFranceConfiguration() {
           id="back-to-universes"
           type="button"
         >
-          ← Retour aux univers
+          ← Retour à l'accueil
         </button>
 
       </div>
@@ -589,7 +603,7 @@ function renderFranceConfiguration() {
   })
 
   document.querySelector('#back-to-universes').addEventListener('click', () => {
-    navigateTo('france')
+    navigateTo('home')
   })
 }
 
@@ -604,6 +618,7 @@ function destroyGame() {
 
   if (game.wrongTimer) clearTimeout(game.wrongTimer)
   if (game.hintTimer) clearTimeout(game.hintTimer)
+  if (game.clockInterval) clearInterval(game.clockInterval)
 
   if (game.hintFrame !== null) {
     cancelAnimationFrame(game.hintFrame)
@@ -619,6 +634,8 @@ function destroyGame() {
 function renderFranceGame() {
   headerTitle.textContent = 'TEST DES TERRITOIRES'
   headerStatus.textContent = 'PARTIE EN COURS'
+  document.querySelector('#exit-game').hidden = false
+  document.querySelector('#sidebar-map-options').hidden = false
 
     // Replier automatiquement la sidebar pendant une partie
   layout.classList.add('sidebar-collapsed')
@@ -626,7 +643,7 @@ function renderFranceGame() {
   sidebarToggle.setAttribute('aria-expanded', 'false')
   sidebarToggle.setAttribute('aria-label', 'Afficher le panneau latéral')
 
-  workspace.innerHTML = `
+    workspace.innerHTML = `
     <section class="game-view">
 
       <div class="game-bar">
@@ -636,43 +653,79 @@ function renderFranceGame() {
           <strong id="question-name">Chargement...</strong>
         </div>
 
-        <div class="game-progress">
-          <div class="progress-label">
-            <span>Progression</span>
-            <strong id="progress-count">0 / 109</strong>
+        <div class="game-progress-group">
+
+          <span class="game-stat" id="game-timer">00:00</span>
+
+          <div class="game-progress">
+            <div class="progress-label">
+              <span>Progression</span>
+              <strong id="progress-count">0 / 109</strong>
+            </div>
+
+            <div
+              class="progress-track"
+              id="progress-track"
+              role="progressbar"
+              aria-label="Progression du jeu"
+              aria-valuemin="0"
+              aria-valuemax="109"
+              aria-valuenow="0"
+            >
+              <div id="progress-fill"></div>
+            </div>
           </div>
 
-          <div
-            class="progress-track"
-            id="progress-track"
-            role="progressbar"
-            aria-label="Progression du jeu"
-            aria-valuemin="0"
-            aria-valuemax="109"
-            aria-valuenow="0"
-          >
-            <div id="progress-fill"></div>
-          </div>
+          <span class="game-stat" id="game-score">0 pts</span>
+
         </div>
 
         <div class="game-actions">
-          <button class="hint-button" id="hint-button" type="button">
-            Indice <span>✦</span>
-          </button>
-
-          <button class="pass-button" id="pass-button" type="button">
-            Passer <span>↻</span>
-          </button>
-
-          <button class="exit-game-button" id="exit-game" type="button">
-            ✕
-          </button>
+          <button class="hint-button" id="hint-button" type="button">Indice <span>✦</span></button>
+          <button class="pass-button" id="pass-button" type="button">Passer <span>↻</span></button>
         </div>
 
       </div>
 
       <div class="map-container">
+
         <div id="france-map"></div>
+
+        <div class="found-panel">
+          <div class="found-panel-header">
+            <span>Territoires trouvés</span>
+            <strong id="found-count">0</strong>
+          </div>
+          <div class="found-list" id="found-list" aria-live="polite"></div>
+        </div>
+
+        <div class="map-view-controls" aria-label="Vues rapides de la carte">
+          <button type="button" id="map-view-previous" aria-label="Vue précédente" title="Vue précédente">‹</button>
+          <span id="map-view-label">Métropole</span>
+          <button type="button" id="map-view-next" aria-label="Vue suivante" title="Vue suivante">›</button>
+        </div>
+
+        <div class="game-results-overlay" id="game-results-overlay" hidden>
+          <div class="game-results-card">
+            <span class="eyebrow">PARTIE TERMINÉE</span>
+            <h2 id="results-title">Résultats</h2>
+            <div class="results-score"><strong id="results-score">0</strong><span>points</span></div>
+            <div class="results-grid">
+              <div><strong id="results-found">0 / 109</strong><span>Bonnes réponses</span></div>
+              <div><strong id="results-errors">0</strong><span>Erreurs</span></div>
+              <div><strong id="results-accuracy">0 %</strong><span>Précision</span></div>
+              <div><strong id="results-time">00:00</strong><span>Temps écoulé</span></div>
+            </div>
+            <button type="button" class="primary-button" id="results-replay">
+              Rejouer <span>↻</span>
+            </button>
+
+            <button type="button" class="primary-button" id="results-back">
+              Retour à la configuration <span>→</span>
+            </button>
+          </div>
+        </div>
+
       </div>
 
       <div class="map-footer">
@@ -684,6 +737,7 @@ function renderFranceGame() {
   `
 
   startFranceGame()
+
 }
 
 // ============================================
@@ -718,6 +772,13 @@ function startFranceGame() {
   const game = {
     questionQueue: shuffleArray(allTerritories),
     foundCodes: new Set(),
+    attemptsByCode: new Map(),
+    score: 0,
+    errors: 0,
+    startedAt: Date.now(),
+    elapsedSeconds: 0,
+    clockInterval: null,
+    finished: false,
     wrongCode: null,
     wrongTimer: null,
     hintTimer: null,
@@ -735,6 +796,12 @@ function startFranceGame() {
   const progressTrack = document.querySelector('#progress-track')
   const hintButton = document.querySelector('#hint-button')
   const passButton = document.querySelector('#pass-button')
+  const scoreDisplay = document.querySelector('#game-score')
+  const timerDisplay = document.querySelector('#game-timer')
+  const foundList = document.querySelector('#found-list')
+  const foundCountDisplay = document.querySelector('#found-count')
+  const regionToggle = document.querySelector('#region-borders-toggle')
+  const viewLabel = document.querySelector('#map-view-label')
 
   const totalTerritories = game.questionQueue.length
 
@@ -780,6 +847,9 @@ function startFranceGame() {
           : '#0066ff'
       )
       .attr('stroke', '#ffffff')
+
+    const mapNode = game.mapSvg.node()
+    if (typeof mapNode.__geoquizRefreshLabels === 'function') mapNode.__geoquizRefreshLabels()
   }
 
   // ------------------------------------------
@@ -787,26 +857,12 @@ function startFranceGame() {
   // ------------------------------------------
 
   function flashWrongMarkers(code) {
-    game.mapSvg
-      .selectAll('.marker-core')
+    game.mapSvg.selectAll('.marker-core')
       .filter(d => String(d.code) === String(code))
-      .interrupt()
-      .attr('fill', '#0066ff')
+      .interrupt('wrong-flash')
       .attr('stroke', '#ffffff')
       .transition('wrong-flash')
-      .duration(180)
-      .attr('stroke', '#e53935')
-      .transition('wrong-flash')
-      .duration(180)
-      .attr('stroke', '#ffffff')
-      .transition('wrong-flash')
-      .duration(180)
-      .attr('stroke', '#e53935')
-      .transition('wrong-flash')
-      .duration(180)
-      .attr('stroke', '#ffffff')
-      .transition('wrong-flash')
-      .duration(180)
+      .duration(130)
       .attr('stroke', '#e53935')
       .transition('wrong-flash')
       .duration(180)
@@ -814,24 +870,11 @@ function startFranceGame() {
   }
 
   function flashWrongDepartments(code) {
-    game.mapSvg
-      .selectAll('.departments path')
-      .filter(feature =>
-        String(feature?.properties?.code) === String(code)
-      )
-      .interrupt('wrong-flash')
-      .attr('fill', '#e53935')
+    const target = game.mapSvg.selectAll('.departments path')
+      .filter(feature => String(feature?.properties?.code) === String(code))
+    target.interrupt('wrong-flash')
       .transition('wrong-flash')
-      .duration(180)
-      .attr('fill', 'var(--map-department-fill)')
-      .transition('wrong-flash')
-      .duration(180)
-      .attr('fill', '#e53935')
-      .transition('wrong-flash')
-      .duration(180)
-      .attr('fill', 'var(--map-department-fill)')
-      .transition('wrong-flash')
-      .duration(180)
+      .duration(130)
       .attr('fill', '#e53935')
       .transition('wrong-flash')
       .duration(180)
@@ -861,6 +904,7 @@ function startFranceGame() {
   }
 
   function showHint() {
+    if (game.finished) return
     const currentTerritory = getCurrentTerritory()
 
     if (!currentTerritory || !game.mapSvg) return
@@ -896,6 +940,78 @@ function startFranceGame() {
     }, 1100)
   }
 
+  function formatTime(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0')
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0')
+    return `${minutes}:${seconds}`
+  }
+
+    function renderFoundList() {
+    foundList.replaceChildren()
+
+    const found = allTerritories
+      .filter(feature =>
+        game.foundCodes.has(String(feature.properties.code))
+      )
+      .sort((a, b) => {
+        const codeA = Number(a.properties.code)
+        const codeB = Number(b.properties.code)
+
+        return codeA - codeB ||
+          a.properties.nom.localeCompare(b.properties.nom, 'fr')
+      })
+
+    foundCountDisplay.textContent = found.length
+
+    found.forEach(feature => {
+      const item = document.createElement('div')
+      item.className = 'found-list-item'
+
+      const code = document.createElement('span')
+      code.className = 'found-list-code'
+      code.textContent = feature.properties.code
+
+      const name = document.createElement('span')
+      name.className = 'found-list-name'
+      name.textContent = feature.properties.nom
+
+      item.append(code, name)
+      foundList.append(item)
+    })
+  }
+
+  function updateClock() {
+    game.elapsedSeconds = Math.floor((Date.now() - game.startedAt) / 1000)
+    timerDisplay.textContent = formatTime(game.elapsedSeconds)
+  }
+
+  function pointsForAttempts(wrongAttempts) {
+    return [10, 5, 2, 1, 0][Math.min(wrongAttempts, 4)]
+  }
+
+  function finishGame(voluntary = false) {
+    if (game.finished) return
+    updateClock()
+    game.finished = true
+    if (game.clockInterval) clearInterval(game.clockInterval)
+    clearHintAnimation()
+    if (game.wrongTimer) clearTimeout(game.wrongTimer)
+
+    const foundCount = game.foundCodes.size
+    const totalAttempts = foundCount + game.errors
+    const accuracy = totalAttempts ? Math.round((foundCount / totalAttempts) * 100) : 0
+
+    document.querySelector('#results-title').textContent = voluntary ? 'Partie terminée' : 'Bravo, tous les territoires sont trouvés !'
+    document.querySelector('#results-score').textContent = game.score
+    document.querySelector('#results-found').textContent = `${foundCount} / ${totalTerritories}`
+    document.querySelector('#results-errors').textContent = game.errors
+    document.querySelector('#results-accuracy').textContent = `${accuracy} %`
+    document.querySelector('#results-time').textContent = formatTime(game.elapsedSeconds)
+    document.querySelector('#game-results-overlay').hidden = false
+    hintButton.disabled = true
+    passButton.disabled = true
+  }
+
   // ------------------------------------------
   // INTERFACE
   // ------------------------------------------
@@ -917,11 +1033,12 @@ function startFranceGame() {
 
     const currentTerritory = getCurrentTerritory()
 
+    scoreDisplay.textContent = `${game.score} pts`
+    renderFoundList()
+
     if (!currentTerritory) {
-      questionName.textContent = 'Bravo ! Partie terminée'
-      hintButton.disabled = true
-      passButton.disabled = true
-      passButton.textContent = 'Terminé ✓'
+      questionName.textContent = 'Tous les territoires sont trouvés !'
+      finishGame(false)
       return
     }
 
@@ -938,6 +1055,7 @@ function startFranceGame() {
   // ------------------------------------------
 
   function handleTerritoryClick(feature) {
+    if (game.finished) return
     const currentTerritory = getCurrentTerritory()
 
     if (!currentTerritory) return
@@ -948,6 +1066,8 @@ function startFranceGame() {
     if (game.foundCodes.has(clickedCode)) return
 
     if (clickedCode !== expectedCode) {
+      game.errors += 1
+      game.attemptsByCode.set(expectedCode, (game.attemptsByCode.get(expectedCode) || 0) + 1)
       game.wrongCode = clickedCode
 
       refreshMapColors()
@@ -960,13 +1080,15 @@ function startFranceGame() {
         game.wrongCode = null
         game.wrongTimer = null
         refreshMapColors()
-      }, 1000)
+      }, 450)
 
       return
     }
 
     clearHintAnimation()
 
+    const wrongAttempts = game.attemptsByCode.get(expectedCode) || 0
+    game.score += pointsForAttempts(wrongAttempts)
     game.foundCodes.add(expectedCode)
     game.questionQueue.shift()
     game.wrongCode = null
@@ -985,7 +1107,7 @@ function startFranceGame() {
   // ------------------------------------------
 
   function passCurrentTerritory() {
-    if (game.questionQueue.length === 0) return
+    if (game.finished || game.questionQueue.length === 0) return
 
     clearHintAnimation()
 
@@ -1015,11 +1137,43 @@ function startFranceGame() {
       onFeatureClick: handleTerritoryClick,
       isFeatureFound: isTerritoryFound,
       initialFocusGeoJSON: metropolitanDepartments,
-      revealedGeoJSON: collection(allTerritories)
+      revealedGeoJSON: collection(allTerritories),
+      regionBoundaries: false
     }
   )
 
   game.mapSvg = d3.select(container).select('svg')
+
+  const mapNode = game.mapSvg.node()
+  const mapViews = [
+    { key: 'metropole', label: 'Métropole' },
+    { key: 'overseas-west', label: 'Outre-mer Ouest' },
+    { key: 'overseas-east', label: 'Outre-mer Est' }
+  ]
+  let currentMapView = 0
+  function changeMapView(direction) {
+    currentMapView = (currentMapView + direction + mapViews.length) % mapViews.length
+    const view = mapViews[currentMapView]
+    viewLabel.textContent = view.label
+    if (typeof mapNode.__geoquizSetView === 'function') mapNode.__geoquizSetView(view.key)
+  }
+  document.querySelector('#map-view-previous').addEventListener('click', () => changeMapView(-1))
+  document.querySelector('#map-view-next').addEventListener('click', () => changeMapView(1))
+  regionToggle.addEventListener('change', () => {
+    if (typeof mapNode.__geoquizSetRegions === 'function') mapNode.__geoquizSetRegions(regionToggle.checked)
+  })
+
+  document.querySelector('#results-replay').addEventListener('click', () => {
+  destroyGame()
+  navigateTo('game')
+})
+
+document.querySelector('#results-back').addEventListener('click', () => {
+  navigateTo('configuration')
+})
+
+  game.clockInterval = setInterval(updateClock, 1000)
+  updateClock()
 
   updateGameInterface()
   refreshMapColors()
@@ -1028,11 +1182,15 @@ function startFranceGame() {
   // QUITTER LA PARTIE
   // ------------------------------------------
 
-  document.querySelector('#exit-game').addEventListener('click', () => {
-    destroyGame()
-    appState.view = 'configuration'
-    renderView()
-  })
+  document.querySelector('#exit-game').onclick = () => {
+    const confirmed = window.confirm(
+      'Veux-tu vraiment interrompre cette partie et afficher les résultats ?'
+    )
+
+    if (!confirmed) return
+
+    finishGame(true)
+  }
 
   // ------------------------------------------
   // DIAGNOSTIC

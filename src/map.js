@@ -1,5 +1,7 @@
 
 import * as d3 from 'd3'
+import { topology } from 'topojson-server'
+import { mesh } from 'topojson-client'
 
 // ==============================
 // VARIABLES
@@ -11,6 +13,61 @@ const OVERSEAS_CODES = new Set([
   '971', '972', '973', '974', '975', '976',
   '977', '978', '984', '986', '987', '988', '989'
 ])
+
+// Réglages des numéros affichés sur la carte
+const LABEL_FONT_SIZE = 11
+const LABEL_STROKE_WIDTH = 1.4
+const LABEL_MIN_ZOOM_RATIO = 0.3
+
+// ==============================
+// RÉGLAGES DES VUES RAPIDES
+// ==============================
+
+const METROPOLE_ARRIVAL_ZOOM = 1
+const CLIPPERTON_ARRIVAL_ZOOM = 0.12
+const OVERSEAS_EAST_ARRIVAL_ZOOM = 0.24
+
+const MAP_PRESETS = {
+  metropole: {
+    center: [2.4, 46.6],
+    factor: METROPOLE_ARRIVAL_ZOOM
+  },
+
+  'overseas-west': {
+    center: [-108, 8],
+    factor: 0.24
+  },
+
+  'overseas-east': {
+    center: [110.5, -21.2],
+    factor: OVERSEAS_EAST_ARRIVAL_ZOOM
+  },
+
+  // Vue rapprochée de Clipperton.
+  // Ce preset reste disponible, mais ne constitue pas un POV indépendant.
+  clipperton: {
+    center: [-109.2, 10.3],
+    factor: CLIPPERTON_ARRIVAL_ZOOM
+  }
+}
+
+// Les trois POV reliés par les flèches.
+const NAVIGATION_VIEWS = {
+  metropole: {
+    label: 'la Métropole',
+    center: MAP_PRESETS.metropole.center
+  },
+
+  'overseas-west': {
+    label: "l'Outre-mer Ouest",
+    center: MAP_PRESETS['overseas-west'].center
+  },
+
+  'overseas-east': {
+    label: "l'Outre-mer Est",
+    center: MAP_PRESETS['overseas-east'].center
+  }
+}
 
 export function createMap(container, geojson, options = {}) {
   const {
@@ -25,7 +82,8 @@ export function createMap(container, geojson, options = {}) {
     paddingY = 10,
     worldGeoJSON = null,
     revealedGeoJSON = null,
-    initialFocusGeoJSON = null
+    initialFocusGeoJSON = null,
+    regionBoundaries = false
   } = options
 
   // Dimensions fixes du repère SVG
@@ -45,6 +103,11 @@ export function createMap(container, geojson, options = {}) {
     : 'var(--map-department-stroke)'
 
   let currentZoomScale = 1
+  let labelsMinZoom = 0
+  let regionBoundaryLayer = null
+  let setPresetMapView = null
+  let updateNavigationArrows = () => {}
+  let setNavigationTarget = () => {}
 
   function getStrokeWidth(baseWidth) {
     return baseWidth / Math.max(1, currentZoomScale)
@@ -90,7 +153,6 @@ export function createMap(container, geojson, options = {}) {
   // GROUPE UNIQUE DE LA CARTE
   // ==============================
 
-  // Tous les éléments géographiques suivent la même transformation.
   const mapLayer = svg
     .append('g')
     .attr('class', 'map-zoom-layer')
@@ -162,7 +224,6 @@ export function createMap(container, geojson, options = {}) {
       ? revealedGeoJSON.features
       : geojson.features
 
-    // Zones révélées dans le masque du brouillard.
     fogRevealLayer = fogMask
       .append('g')
       .attr('class', 'fog-revealed-areas')
@@ -476,6 +537,74 @@ export function createMap(container, geojson, options = {}) {
     .attr('stroke-width', 0.6)
 
   // ==============================
+  // FRONTIÈRES DES RÉGIONS FRANÇAISES
+  // ==============================
+
+  if (geojson.features.some(feature => feature.properties?.region)) {
+    const regionTopology = topology({ departments: geojson })
+    const regionMesh = mesh(
+      regionTopology,
+      regionTopology.objects.departments,
+      (a, b) => a.properties?.region !== b.properties?.region
+    )
+
+    regionBoundaryLayer = mapLayer
+      .append('path')
+      .datum(regionMesh)
+      .attr('class', 'region-boundaries')
+      .attr('d', path)
+      .attr('fill', 'none')
+      .attr('stroke', '#171717')
+      .attr('stroke-width', 1.5)
+      .attr('stroke-linejoin', 'round')
+      .attr('pointer-events', 'none')
+      .style('display', regionBoundaries ? null : 'none')
+  }
+
+  if (revealedMarkersLayer) revealedMarkersLayer.raise()
+  if (regionBoundaryLayer) regionBoundaryLayer.raise()
+
+  // ==============================
+  // NUMÉROS DES TERRITOIRES
+  // ==============================
+
+  const codeLabelsLayer = mapLayer
+    .append('g')
+    .attr('class', 'territory-code-labels')
+    .attr('pointer-events', 'none')
+
+  const codeLabels = codeLabelsLayer
+    .selectAll('text')
+    .data(geojson.features)
+    .join('text')
+    .attr('class', 'territory-code-label')
+    .attr('x', feature => path.centroid(feature)[0])
+    .attr('y', feature => path.centroid(feature)[1])
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'central')
+    .attr('font-weight', 800)
+    .attr('fill', '#ffffff')
+    .attr('stroke', '#20313a')
+    .attr('paint-order', 'stroke')
+    .text(feature => String(feature.properties.code))
+
+  function refreshCodeLabels() {
+    const safeScale = Math.max(0.01, currentZoomScale)
+    const zoomIsSufficient = currentZoomScale >= labelsMinZoom
+
+    codeLabels
+      .style('display', feature => {
+        const found = isFeatureFound(feature.properties.code)
+
+        return found && zoomIsSufficient ? null : 'none'
+      })
+      .style('font-size', `${LABEL_FONT_SIZE / safeScale}px`)
+      .style('stroke-width', `${LABEL_STROKE_WIDTH / safeScale}px`)
+  }
+
+  refreshCodeLabels()
+
+  // ==============================
   // CLIC SUR UN TERRITOIRE
   // ==============================
 
@@ -579,7 +708,7 @@ export function createMap(container, geojson, options = {}) {
       const centerX = (bounds[0][0] + bounds[1][0]) / 2
       const centerY = (bounds[0][1] + bounds[1][1]) / 2
 
-      // Marges de sécurité pour la métropole.
+      // Cadrage initial conservé.
       const availableWidth = width * 0.88
       const availableHeight = height * 0.78
 
@@ -595,6 +724,8 @@ export function createMap(container, geojson, options = {}) {
         )
         .scale(initialScale)
     }
+
+    labelsMinZoom = initialScale * LABEL_MIN_ZOOM_RATIO
 
     // ==============================
     // LIMITES DU MONDE
@@ -634,7 +765,6 @@ export function createMap(container, geojson, options = {}) {
         return true
       })
 
-      // Contraintes de déplacement du monde.
       .constrain(transform => {
         if (!worldBounds) return transform
 
@@ -684,19 +814,28 @@ export function createMap(container, geojson, options = {}) {
       .on('zoom', event => {
         currentZoomScale = event.transform.k
 
-        // Une seule transformation pour toutes les couches géographiques.
         mapLayer.attr('transform', event.transform)
 
-        // La zone révélée du brouillard suit la même transformation.
+        // Les deux flèches sont repositionnées à chaque mouvement.
+        updateNavigationArrows(event.transform)
+
         if (fogRevealLayer) {
           fogRevealLayer.attr('transform', event.transform)
         }
 
-        // Épaisseur constante des contours.
         paths.attr(
           'stroke-width',
           getStrokeWidth(0.6)
         )
+
+        if (regionBoundaryLayer) {
+          regionBoundaryLayer.attr(
+            'stroke-width',
+            getStrokeWidth(1.5)
+          )
+        }
+
+        refreshCodeLabels()
 
         if (revealedTerritoriesLayer) {
           revealedTerritoriesLayer
@@ -704,7 +843,6 @@ export function createMap(container, geojson, options = {}) {
             .attr('stroke-width', getStrokeWidth(0.6))
         }
 
-        // Taille constante des marqueurs à l'écran.
         if (revealedMarkersLayer) {
           const markerRadius = 4.5 / currentZoomScale
 
@@ -724,7 +862,6 @@ export function createMap(container, geojson, options = {}) {
             .attr('stroke-width', 3 / currentZoomScale)
         }
 
-        // Visibilité progressive des contours départementaux.
         if (worldGeoJSON) {
           const minScale = initialScale * 0.077
 
@@ -759,7 +896,6 @@ export function createMap(container, geojson, options = {}) {
       .call(zoom)
       .on('dblclick.zoom', null)
 
-      // Dézoom centré sur le cadre.
       .on('wheel.zoom', function (event) {
         event.preventDefault()
 
@@ -774,7 +910,6 @@ export function createMap(container, geojson, options = {}) {
         const currentTransform = d3.zoomTransform(this)
         const targetScale = currentTransform.k * factor
 
-        // Retour au zoom minimal : recentrage du monde.
         if (!zoomIn && targetScale <= minScale) {
           const centerX =
             (worldBounds[0][0] + worldBounds[1][0]) / 2
@@ -797,8 +932,6 @@ export function createMap(container, geojson, options = {}) {
           return
         }
 
-        // Zoom avant vers le curseur.
-        // Dézoom arrière vers le centre du cadre.
         const position = zoomIn
           ? d3.pointer(event, this)
           : [width / 2, height / 2]
@@ -810,8 +943,31 @@ export function createMap(container, geojson, options = {}) {
         )
       })
 
-    // Application du cadrage initial une seule fois.
+    // ==============================
+    // VUES RAPIDES DE LA CARTE MONDIALE
+    // ==============================
+
     if (worldGeoJSON) {
+      setPresetMapView = key => {
+        const preset = MAP_PRESETS[key]
+        if (!preset) return
+
+        const point = projection(preset.center)
+        const scale = initialScale * preset.factor
+
+        const transform = d3.zoomIdentity
+          .translate(
+            width / 2 - point[0] * scale,
+            height / 2 - point[1] * scale
+          )
+          .scale(scale)
+
+        svg.transition()
+          .duration(450)
+          .call(zoom.transform, transform)
+      }
+
+      // La vue initiale reste inchangée : la métropole.
       svg.call(zoom.transform, initialTransform)
     }
   }
@@ -848,6 +1004,258 @@ export function createMap(container, geojson, options = {}) {
       .attr('cy', island => path.centroid(island)[1])
       .attr('r', 5)
       .attr('fill', 'var(--map-island-marker)')
+  }
+
+  // ==============================
+  // FONCTIONS EXPOSÉES À MAIN.JS
+  // ==============================
+
+  const svgNode = svg.node()
+
+  svgNode.__geoquizSetRegions = visible => {
+    if (regionBoundaryLayer) {
+      regionBoundaryLayer.style(
+        'display',
+        visible ? null : 'none'
+      )
+    }
+  }
+
+  svgNode.__geoquizRefreshLabels = refreshCodeLabels
+
+  svgNode.__geoquizSetView = key => {
+    if (setPresetMapView) {
+      setPresetMapView(key)
+
+      // Clipperton appartient au POV Outre-mer Ouest.
+      const navigationKey = key === 'clipperton'
+        ? 'overseas-west'
+        : key
+
+      setNavigationTarget(navigationKey)
+    }
+  }
+
+  // ==============================
+  // NAVIGATION ENTRE LES TROIS POV
+  // ==============================
+
+  if (worldGeoJSON && zoomable) {
+    // La métropole est la vue active au démarrage.
+    let currentView = 'metropole'
+
+    const arrowStyle = {
+      radius: 19,
+      margin: 38
+    }
+
+    // Les deux éléments SVG sont créés une seule fois.
+    const arrowSlots = []
+
+    // ==============================
+    // CRÉATION D'UNE FLÈCHE
+    // ==============================
+
+    function createNavigationArrow() {
+      const arrow = svg
+        .append('g')
+        .attr('class', 'map-navigation-arrow')
+        .attr('role', 'button')
+        .attr('tabindex', 0)
+        .attr('aria-label', 'Changer de vue')
+        .style('cursor', 'pointer')
+        .style('display', 'none')
+
+      arrow
+        .append('circle')
+        .attr('r', arrowStyle.radius)
+        .attr('fill', '#315e4b')
+        .attr('stroke', '#ffffff')
+        .attr('stroke-width', 2)
+
+      arrow
+        .append('path')
+        .attr('d', 'M-7,-8 L9,0 L-7,8 L-3,0 Z')
+        .attr('fill', '#ffffff')
+
+      // La destination est lue au moment du clic.
+      // Elle peut donc changer sans recréer la flèche.
+      function navigate() {
+        const destinationKey = d3.select(this).datum()
+
+        if (!destinationKey || !NAVIGATION_VIEWS[destinationKey]) {
+          return
+        }
+
+        currentView = destinationKey
+
+        // Actualise les deux destinations immédiatement.
+        refreshNavigationTargets()
+
+        if (setPresetMapView) {
+          setPresetMapView(destinationKey)
+        }
+      }
+
+      arrow
+        .on('mousedown touchstart', event => {
+          event.stopPropagation()
+        })
+        .on('click', function (event) {
+          event.stopPropagation()
+          navigate.call(this)
+        })
+        .on('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            navigate.call(this)
+          }
+        })
+
+      return arrow
+    }
+
+    // ==============================
+    // CRÉATION UNIQUE DES DEUX FLÈCHES
+    // ==============================
+
+    arrowSlots.push(createNavigationArrow())
+    arrowSlots.push(createNavigationArrow())
+
+    // ==============================
+    // ACTUALISATION DES DESTINATIONS
+    // ==============================
+
+    function refreshNavigationTargets() {
+      const destinations = Object.keys(NAVIGATION_VIEWS)
+        .filter(key => key !== currentView)
+
+      arrowSlots.forEach((arrow, index) => {
+        const destinationKey = destinations[index]
+
+        if (!destinationKey) {
+          arrow
+            .datum(null)
+            .style('display', 'none')
+
+          return
+        }
+
+        const destination = NAVIGATION_VIEWS[destinationKey]
+
+        // On change uniquement la destination de la flèche existante.
+        arrow
+          .datum(destinationKey)
+          .attr('data-destination', destinationKey)
+          .attr(
+            'aria-label',
+            `Afficher ${destination.label}`
+          )
+      })
+
+      // Repositionnement immédiat avec les nouvelles destinations.
+      updateNavigationArrows(d3.zoomTransform(svgNode))
+    }
+
+    // ==============================
+    // SYNCHRONISATION AVEC MAIN.JS
+    // ==============================
+
+    setNavigationTarget = key => {
+      if (!NAVIGATION_VIEWS[key]) return
+
+      currentView = key
+      refreshNavigationTargets()
+    }
+
+    // ==============================
+    // POSITIONNEMENT D'UNE FLÈCHE
+    // ==============================
+
+    function positionArrow(arrow, coordinates, transform) {
+      const targetPoint = projection(coordinates)
+      const point = transform.apply(targetPoint)
+
+      const margin = arrowStyle.margin
+
+      // Si la destination est déjà visible, masquer la flèche.
+      const isVisible =
+        point[0] >= margin &&
+        point[0] <= width - margin &&
+        point[1] >= margin &&
+        point[1] <= height - margin
+
+      if (isVisible) {
+        arrow.style('display', 'none')
+        return
+      }
+
+      const centerX = width / 2
+      const centerY = height / 2
+
+      const dx = point[0] - centerX
+      const dy = point[1] - centerY
+
+      const horizontalLimit = centerX - margin
+      const verticalLimit = centerY - margin
+
+      const scaleX = Math.abs(dx) > 0
+        ? horizontalLimit / Math.abs(dx)
+        : Infinity
+
+      const scaleY = Math.abs(dy) > 0
+        ? verticalLimit / Math.abs(dy)
+        : Infinity
+
+      const distance = Math.min(scaleX, scaleY)
+
+      const x = centerX + dx * distance
+      const y = centerY + dy * distance
+
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI
+
+      arrow
+        .style('display', null)
+        .attr(
+          'transform',
+          `translate(${x}, ${y}) rotate(${angle})`
+        )
+    }
+
+    // ==============================
+    // ACTUALISATION DES DEUX FLÈCHES
+    // ==============================
+
+    updateNavigationArrows = transform => {
+      arrowSlots.forEach(arrow => {
+        const destinationKey = arrow.datum()
+
+        if (!destinationKey) {
+          arrow.style('display', 'none')
+          return
+        }
+
+        const destination = NAVIGATION_VIEWS[destinationKey]
+
+        if (!destination) {
+          arrow.style('display', 'none')
+          return
+        }
+
+        positionArrow(
+          arrow,
+          destination.center,
+          transform
+        )
+      })
+    }
+
+    // ==============================
+    // INITIALISATION
+    // ==============================
+
+    // Métropole -> Outre-mer Ouest et Outre-mer Est.
+    refreshNavigationTargets()
   }
 
   return svg
